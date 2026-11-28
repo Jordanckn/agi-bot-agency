@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🏙️ AGI-BOT Agency
+# AGI-BOT Agency
 
 ### Don't manage a list of AI agents. **Walk into your company.**
 
@@ -8,7 +8,7 @@ Turn your [OpenClaw](https://docs.openclaw.ai) agents into a living, immersive a
 
 <a href="https://docs.openclaw.ai"><img src="docs/openclaw-logo.svg" alt="OpenClaw logo" width="84"></a>
 
-**⚠️ Requires [OpenClaw](https://docs.openclaw.ai), installed and configured, before anything else.**
+** Requires [OpenClaw](https://docs.openclaw.ai), installed and configured, before anything else.**
 
 ![Local first](https://img.shields.io/badge/local--first-127.0.0.1-2ea44f) ![No dependencies](https://img.shields.io/badge/Python-no%20dependencies-3776AB) ![Languages](https://img.shields.io/badge/onboarding-9%20languages-8A2BE2)
 
@@ -18,7 +18,7 @@ Turn your [OpenClaw](https://docs.openclaw.ai) agents into a living, immersive a
 
 <div align="center"><img src="docs/team.svg" alt="The AI team: you, the CEO and department managers" width="100%"></div>
 
-## 🏛️ Big-company organisation, for small businesses
+## Big-company organisation, for small businesses
 
 AGI-BOT borrows the way large organisations work, the kind of structure found in **banking, insurance and tech**: clear leadership, specialised departments, managers who brief their teams, delegation, quality checks, meetings, reporting and human sign-off.
 
@@ -37,7 +37,7 @@ Until now, that organisational discipline came with headcount. Here it is **brou
 
 <sub>Inspired by common management practices. Not affiliated with, or endorsed by, any particular company.</sub>
 
-## ✨ Three questions. One AI-run agency.
+## Three questions. One AI-run agency.
 
 1. **What is your company called?**
 2. **Do you have a website?**
@@ -49,53 +49,53 @@ Your AI proposes an organisation. You approve it. AGI-BOT creates the agents in 
 
 <img src="docs/onboarding.png" alt="Onboarding screen" width="100%">
 
-## 🏢 Watch your company work
+## Watch your company work
 
 Offices light up, documents travel between desks when agents delegate, and managers walk to the meeting room.
 
 <img src="docs/office.png" alt="Top-view office with managers and teams" width="100%">
 
-## 💬 Talk to your team
+## Talk to your team
 
 Message everyone, or pick one agent with `@`. Get tables and diagrams, dictate, and listen to replies.
 
 <img src="docs/chat.png" alt="Conversation with a diagram and a table" width="100%">
 
-## 🧭 Know who does what
+## Know who does what
 
 A clickable org chart, department pages, scheduled tasks, results and errors.
 
 <img src="docs/orgchart.png" alt="Organisation chart" width="100%">
 
-## 🎉 And it's fun
+## And it's fun
 
 Day and night, a living street, a park, a rooftop hero, fireworks when you celebrate a win, and your logo on top of the tower.
 
-## 🌙 Your agency by night
+## Your agency by night
 
 Windows light up and go dark, and your company name shines in the sky.
 
 <img src="docs/night.png" alt="The agency at night with a spotlight showing the company name" width="100%">
 
-## 📝 Three questions, then your agency
+## Three questions, then your agency
 
 <div align="center"><img src="docs/form-en.png" alt="Three-question setup form" width="70%"></div>
 
-## 🌍 Supported languages
+## Supported languages
 
-| | Language | Onboarding and tutorial | Dashboard menus and main labels | Agents asked to reply in it |
-|---|---|:---:|:---:|:---:|
-| 🇫🇷 | Français | ✅ | ✅ base language | ✅ |
-| 🇬🇧 | English | ✅ | 🟡 most labels | ✅ |
-| 🇨🇳 | 中文 | ✅ | 🟡 main labels | ✅ |
-| 🇪🇸 | Español | ✅ | 🟡 main labels | ✅ |
-| 🇮🇱 | עברית (RTL) | ✅ | 🟡 main labels | ✅ |
-| 🇸🇦 | العربية (RTL) | ✅ | 🟡 main labels | ✅ |
-| 🇷🇺 | Русский | ✅ | 🟡 main labels | ✅ |
-| 🇩🇪 | Deutsch | ✅ | 🟡 main labels | ✅ |
-| 🇮🇹 | Italiano | ✅ | 🟡 main labels | ✅ |
+| Language | Onboarding and tutorial | Dashboard menus and main labels | Agents asked to reply in it |
+|---|:---:|:---:|:---:|
+| Français | Yes | Yes, base language | Yes |
+| English | Yes | Most labels | Yes |
+| 中文 | Yes | Main labels | Yes |
+| Español | Yes | Main labels | Yes |
+| עברית (RTL) | Yes | Main labels | Yes |
+| العربية (RTL) | Yes | Main labels | Yes |
+| Русский | Yes | Main labels | Yes |
+| Deutsch | Yes | Main labels | Yes |
+| Italiano | Yes | Main labels | Yes |
 
-🟡 means longer dashboard sentences still appear in French. Right-to-left layout applies to onboarding and tutorial. Translation fixes are welcome.
+"Main labels" and "Most labels" mean longer dashboard sentences still appear in French. Right-to-left layout applies to onboarding and tutorial. Translation fixes are welcome.
 
 | Español | 中文 | Deutsch |
 |:---:|:---:|:---:|
@@ -103,7 +103,7 @@ Windows light up and go dark, and your company name shines in the sky.
 | **עברית** | **العربية** | **Русский** |
 | <img src="docs/lang-he.png" alt="Welcome tutorial in Hebrew" width="100%"> | <img src="docs/lang-ar.png" alt="Welcome tutorial in Arabic" width="100%"> | <img src="docs/lang-ru.png" alt="Welcome tutorial in Russian" width="100%"> |
 
-## 🚀 Quick start
+## Quick start
 
 **Prerequisites:** [OpenClaw](https://docs.openclaw.ai) with at least one working model, and Python 3.9+. Tested on macOS only.
 
@@ -115,11 +115,11 @@ python3 server.py        # or double-click start.command
 
 Open http://127.0.0.1:8788 and follow the assistant. Back up `~/.openclaw/openclaw.json` first: approving a proposal adds real agents.
 
-## 🤖 How autonomous is it?
+## How autonomous is it?
 
 Agents can delegate and run the tasks you schedule in OpenClaw. **You stay in charge:** agents are instructed not to publish, send or spend without your approval, and meeting missions are only handed out after you validate them. Instructions are not a sandbox: review each agent's permissions in OpenClaw.
 
-## 🔒 What it touches
+## What it touches
 
 - Runs on your machine, listens on `127.0.0.1` only. No authentication: never expose it to a network.
 - Reads OpenClaw data; writes to its configuration only to add the agents you approve.
@@ -127,11 +127,11 @@ Agents can delegate and run the tasks you schedule in OpenClaw. **You stay in ch
 - A website you enter is downloaded and its text sent to your model.
 - Browser dictation and read-aloud may send voice data to the browser vendor.
 
-## ⚙️ Settings
+## Settings
 
 `AGIBOT_PORT`, `OPENCLAW_STATE_DIR`, `OPENCLAW_BIN`. Delete `config.json` to run the assistant again.
 
-## 🧪 Status
+## Status
 
 Early release. The dashboard is only partly translated (French is the base language), translations are not native-reviewed, and OpenClaw internals may change between versions. Screenshots show fictional demo data.
 
