@@ -1,35 +1,87 @@
-# Build Your Agency with AGI-BOT
+<div align="center">
 
-Tableau de bord local qui présente tes agents [OpenClaw](https://docs.openclaw.ai) comme une agence : ville et tour, bureaux, organigramme, suivi des missions, réunions et conversations.
+# 🏙️ AGI-BOT Agency
 
-## Prérequis
-- OpenClaw installé et au moins un agent configuré
-- Python 3.9 ou plus récent (aucune dépendance)
-- Testé sur macOS uniquement
+### Don't manage a list of AI agents. **Walk into your company.**
 
-## Démarrer
-    python3 server.py
-puis ouvrir http://127.0.0.1:8788 (ou double-cliquer sur `start.command`).
-L'assistant (français, anglais, chinois, espagnol, hébreu, arabe, russe, allemand, italien) demande l'accord pour se connecter à OpenClaw, puis :
-1. le nom de ta société ;
-2. ton site web, si tu en as un ;
-3. sinon, ce que fait ton agence.
+Turn your [OpenClaw](https://docs.openclaw.ai) agents into a living, immersive agency: a skyline, a headquarters, offices, an org chart, and meetings where your agents answer you.
 
-L'IA propose une organisation (CEO, managers, agents). Après validation, les agents sont ajoutés à OpenClaw, sans modifier les existants. Un tutoriel s'affiche ensuite (bouton « ? »). Tu peux aussi organiser des agents déjà créés.
+<a href="https://docs.openclaw.ai"><img src="docs/openclaw-logo.svg" alt="OpenClaw logo" width="84"></a>
 
-## Variables
-`AGIBOT_PORT`, `OPENCLAW_STATE_DIR`, `OPENCLAW_BIN`
+**⚠️ Requires [OpenClaw](https://docs.openclaw.ai), installed and configured, before anything else.**
 
-## Ce que fait l'application
-- Lit les bases OpenClaw en lecture seule.
-- **Écrit dans la configuration OpenClaw uniquement pour ajouter les agents que tu valides** (sauvegarde ton `openclaw.json` avant).
-- Si tu donnes un site web, sa page d'accueil est téléchargée et son texte envoyé à ton modèle.
-- Réunions, messages et missions validées appellent `openclaw agent` : tes agents agissent selon leurs propres droits et consomment ton abonnement.
-- Écoute uniquement sur 127.0.0.1. Ne l'expose pas sur un réseau : il n'y a pas d'authentification.
-- La dictée et la lecture vocale utilisent les services du navigateur ; selon le navigateur, la voix peut être envoyée à un tiers.
+![Local first](https://img.shields.io/badge/local--first-127.0.0.1-2ea44f) ![No dependencies](https://img.shields.io/badge/Python-no%20dependencies-3776AB) ![Languages](https://img.shields.io/badge/onboarding-9%20languages-8A2BE2)
 
-## Limites
-- Les textes du tableau de bord sont traduits en partie ; les phrases composées restent en français.
-- Traductions non relues par des locuteurs natifs.
-Les structures internes d'OpenClaw peuvent changer d'une version à l'autre et casser la lecture.
-Pour recommencer la configuration, supprimer `config.json`.
+<img src="docs/city.png" alt="The agency headquarters in an animated city" width="100%">
+
+</div>
+
+## ✨ Three questions. One AI-run agency.
+
+1. **What is your company called?**
+2. **Do you have a website?**
+3. If not, **what does your agency do?**
+
+Your AI proposes an organisation. You approve it. AGI-BOT creates the agents in OpenClaw and opens your headquarters.
+
+**You** → **AI CEO** → **Department managers** → **Agents, launched as sub-agents**
+
+<img src="docs/onboarding.png" alt="Onboarding screen" width="100%">
+
+## 🏢 Watch your company work
+
+Offices light up, documents travel between desks when agents delegate, and managers walk to the meeting room.
+
+<img src="docs/office.png" alt="Top-view office with managers and teams" width="100%">
+
+## 💬 Talk to your team
+
+Message everyone, or pick one agent with `@`. Get tables and diagrams, dictate, and listen to replies.
+
+<img src="docs/chat.png" alt="Conversation with a diagram and a table" width="100%">
+
+## 🧭 Know who does what
+
+A clickable org chart, department pages, scheduled tasks, results and errors.
+
+<img src="docs/orgchart.png" alt="Organisation chart" width="100%">
+
+## 🎉 And it's fun
+
+Day and night, a living street, a park, a rooftop hero, fireworks when you celebrate a win, and your logo on top of the tower.
+
+## 🚀 Quick start
+
+**Prerequisites:** [OpenClaw](https://docs.openclaw.ai) with at least one working model, and Python 3.9+. Tested on macOS only.
+
+```bash
+git clone https://github.com/Jordanckn/agi-bot-agency.git
+cd agi-bot-agency
+python3 server.py        # or double-click start.command
+```
+
+Open http://127.0.0.1:8788 and follow the assistant. Back up `~/.openclaw/openclaw.json` first: approving a proposal adds real agents.
+
+Onboarding and tutorial: English, French, Chinese, Spanish, Hebrew, Arabic, Russian, German, Italian.
+
+## 🤖 How autonomous is it?
+
+Agents can delegate and run the tasks you schedule in OpenClaw. **You stay in charge:** agents are instructed not to publish, send or spend without your approval, and meeting missions are only handed out after you validate them. Instructions are not a sandbox: review each agent's permissions in OpenClaw.
+
+## 🔒 What it touches
+
+- Runs on your machine, listens on `127.0.0.1` only. No authentication: never expose it to a network.
+- Reads OpenClaw data; writes to its configuration only to add the agents you approve.
+- Meetings and messages call your agents, which uses your model plan.
+- A website you enter is downloaded and its text sent to your model.
+- Browser dictation and read-aloud may send voice data to the browser vendor.
+
+## ⚙️ Settings
+
+`AGIBOT_PORT`, `OPENCLAW_STATE_DIR`, `OPENCLAW_BIN`. Delete `config.json` to run the assistant again.
+
+## 🧪 Status
+
+Early release. The dashboard is only partly translated (French is the base language), translations are not native-reviewed, and OpenClaw internals may change between versions. Screenshots show fictional demo data.
+
+No licence has been chosen yet: all rights reserved for now. Independent project, not affiliated with or endorsed by OpenClaw. The OpenClaw logo belongs to its owners and is used to show compatibility.
