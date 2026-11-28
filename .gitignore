@@ -1,0 +1,7 @@
+config.json
+meetings/
+PLAN.md
+__pycache__/
+*.log
+*.bak
+.DS_Store

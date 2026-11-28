@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Tableau de bord local AGI-BOT : lecture seule des données OpenClaw."""
+import json, os, re, sqlite3, threading, time
+import config
+import onboard
+import meetings
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+HOME = config.HOME
+HERE = os.path.dirname(os.path.abspath(__file__))
+PORT = int(os.environ.get("AGIBOT_PORT", "8788"))
+
+def clean(text, n=160):
+    if not text:
+        return ""
+    t = re.sub(r"\s+", " ", str(text))
+    t = re.sub(r"(sk-|sb_|EAA|Bearer )[A-Za-z0-9_\-\.]{8,}|[A-Za-z0-9_\-]{40,}", "[masqué]", t)
+    return t[:n]
+
+def clean_lines(text, n=420):
+    """Comme clean, en gardant les retours à la ligne."""
+    return "\n".join(filter(None, (clean(x, n) for x in str(text).splitlines())))[:n]
+
+def rows(path, sql, args=()):
+    db = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=2)
+    db.row_factory = sqlite3.Row
+    try:
+        return [dict(r) for r in db.execute(sql, args)]
+    finally:
+        db.close()
+
+def snapshot():
+    errors = []
+    conf = config.load()
+    agents = {p["id"]: {"id": p["id"], "name": p["name"], "last": 0, "work": []} for p in conf["poles"]}
+    state = HOME + "/state/openclaw.sqlite"
+    jobs, tasks = [], []
+    try:
+        for r in rows(state, "select job_id,name,agent_id,owner_agent_id,enabled,job_json,state_json from cron_jobs"):
+            job, st = json.loads(r["job_json"] or "{}"), json.loads(r["state_json"] or "{}")
+            st = st.get("state", st)
+            s = job.get("schedule", {})
+            jobs.append({"agent": r["agent_id"] or r["owner_agent_id"] or "", "name": clean(r["name"], 90),
+                         "enabled": bool(r["enabled"]),
+                         "team": sorted(set(re.findall(r"emp-[a-z0-9-]+", (job.get("payload") or {}).get("message", "")))),
+                         "when": " ".join(str(x) for x in (s.get("expr") or s.get("everyMs") or s.get("at"), s.get("tz")) if x),
+                         "next": st.get("nextRunAtMs"), "lastRun": st.get("lastRunAtMs"),
+                         "status": st.get("lastRunStatus") or st.get("lastStatus"),
+                         "running": bool(st.get("runningAtMs")), "error": clean(st.get("lastError"))})
+    except Exception as e:
+        errors.append("automatisations : " + clean(e))
+    try:
+        for r in rows(state, "select agent_id,label,status,created_at,ended_at,last_event_at,last_tool_name,error,terminal_outcome "
+                             "from task_runs order by coalesce(last_event_at,created_at) desc limit 40"):
+            tasks.append({"agent": r["agent_id"] or "", "label": clean(r["label"] or "Tâche", 90), "status": r["status"],
+                          "outcome": r["terminal_outcome"], "at": r["last_event_at"] or r["created_at"],
+                          "tool": r["last_tool_name"], "error": clean(r["error"])})
+    except Exception as e:
+        errors.append("tâches : " + clean(e))
+    for aid, a in agents.items():
+        p = "%s/agents/%s/agent/openclaw-agent.sqlite" % (HOME, aid)
+        if not os.path.exists(p):
+            continue
+        try:
+            for r in rows(p, "select session_key,status,updated_at,label,display_name from session_nodes "
+                             "where archived_at is null order by updated_at desc limit 25"):
+                a["last"] = max(a["last"], r["updated_at"] or 0)
+                key = r["session_key"]
+                kind = "employé" if ":subagent:" in key else "automatisation" if ":cron:" in key else "conversation"
+                a["work"].append({"title": clean(r["label"] or r["display_name"] or "Conversation principale", 80),
+                                  "kind": kind, "status": r["status"], "at": r["updated_at"]})
+        except Exception as e:
+            errors.append(aid + " : " + clean(e))
+    roles = {p["id"]: p["team"] for p in conf["poles"]}
+    for aid, a in agents.items():
+        a["roles"] = roles.get(aid, [])
+        a["live"] = {}
+        for item in a["roles"]:
+            if len(item) < 3:
+                continue
+            p = "%s/agents/%s/agent/openclaw-agent.sqlite" % (HOME, item[2])
+            if os.path.exists(p):
+                try:
+                    got = rows(p, "select coalesce(label,display_name,'Tâche') t from session_nodes where status='running' limit 1")
+                    if got:
+                        a["live"][item[2]] = clean(got[0]["t"], 80)
+                except Exception:
+                    pass
+    for aid, a in agents.items():
+        p = "%s/agents/%s/agent/openclaw-agent.sqlite" % (HOME, aid)
+        a["said"] = []
+        if not os.path.exists(p):
+            continue
+        try:
+            for r in rows(p, "select event_json, created_at from transcript_events where message_role='assistant' "
+                             "and event_json is not null order by created_at desc limit 40"):
+                content = (json.loads(r["event_json"]).get("message") or {}).get("content")
+                text = content if isinstance(content, str) else " ".join(
+                    x.get("text", "") for x in content or [] if isinstance(x, dict) and x.get("type") == "text")
+                if text.strip() and text.strip() not in ("OK", "NO_REPLY"):
+                    a["said"].append({"text": clean_lines(text), "at": r["created_at"]})
+                if len(a["said"]) >= 5:
+                    break
+        except Exception as e:
+            errors.append(aid + " : " + clean(e))
+    staff = {}
+    for a in agents.values():
+        for item in a["roles"]:
+            if len(item) < 3:
+                continue
+            p = "%s/agents/%s/agent/openclaw-agent.sqlite" % (HOME, item[2])
+            info = staff[item[2]] = {"said": [], "work": []}
+            if not os.path.exists(p):
+                continue
+            try:
+                for w in rows(p, "select coalesce(label,display_name,'Tâche') t, status, updated_at from session_nodes order by updated_at desc limit 8"):
+                    info["work"].append({"title": clean(w["t"], 80), "status": w["status"], "at": w["updated_at"]})
+                for m in rows(p, "select event_json, created_at from transcript_events where message_role='assistant' and event_json is not null order by created_at desc limit 12"):
+                    c = (json.loads(m["event_json"]).get("message") or {}).get("content")
+                    t = c if isinstance(c, str) else " ".join(x.get("text", "") for x in c or [] if isinstance(x, dict) and x.get("type") == "text")
+                    if t.strip():
+                        info["said"].append({"text": clean_lines(t), "at": m["created_at"]})
+                    if len(info["said"]) >= 3:
+                        break
+            except Exception as e:
+                errors.append(item[2] + " : " + clean(e))
+    links = []
+    try:
+        for r in rows(state, "select requester_agent_id a, agent_id b, label, status, coalesce(last_event_at,created_at) t "
+                             "from task_runs where requester_agent_id is not null and requester_agent_id != agent_id "
+                             "order by t desc limit 20"):
+            if r["status"] == "running" or time.time() * 1000 - (r["t"] or 0) < 120000:
+                links.append({"from": r["a"], "to": r["b"], "label": clean(r["label"], 60)})
+    except Exception as e:
+        errors.append("échanges : " + clean(e))
+    return {"staff": staff, "links": links, "meeting": meetings.info(), "now": int(time.time() * 1000), "agents": agents, "jobs": jobs, "tasks": tasks, "errors": errors}
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        # Refuse les noms d'hôte étrangers (protection contre le DNS rebinding).
+        if self.headers.get("Host") not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT):
+            return self.send_error(403)
+        if self.path == "/config.js":
+            body, kind = ("window.QG=" + json.dumps(config.public()).replace("<", "\\u003c") + ";").encode(), "text/javascript; charset=utf-8"
+        elif self.path in ("/i18n.js", "/guide"):
+            name = {"/i18n.js": "i18n.js", "/guide": "setup.html"}[self.path]
+            with open(os.path.join(HERE, name), "rb") as f:
+                body = f.read()
+            kind = "text/javascript; charset=utf-8" if name.endswith(".js") else "text/html; charset=utf-8"
+        elif self.path.split("?")[0] == "/setup":
+            with open(os.path.join(HERE, "setup.html"), "rb") as f:
+                body, kind = f.read(), "text/html; charset=utf-8"
+        elif self.path == "/" and not config.load():
+            self.send_response(302)
+            self.send_header("Location", "/setup")
+            return self.end_headers()
+        elif self.path != "/" and not config.load():
+            return self.send_error(409)
+        elif self.path == "/api":
+            try:
+                body, kind = json.dumps(snapshot()).encode(), "application/json"
+            except Exception as e:
+                return self.send_error(500, clean(e).encode("ascii", "ignore").decode())
+        elif self.path.startswith("/history"):
+            got = re.fullmatch(r"/history(?:\?before=(r-[0-9]{8}-[0-9]{6}))?", self.path)
+            if not got:
+                return self.send_error(404)
+            body, kind = json.dumps(meetings.history(got.group(1))).encode(), "application/json"
+        elif self.path == "/":
+            with open(os.path.join(HERE, "index.html"), "rb") as f:
+                body, kind = f.read(), "text/html; charset=utf-8"
+        else:
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        # Seule la page du QG peut agir : même origine et en-tête dédié (anti-CSRF).
+        host = self.headers.get("Host")
+        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
+                or self.headers.get("Origin") != "http://" + host or self.headers.get("X-QG") != "1"):
+            return self.send_error(403)
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if n > 30000:
+                raise ValueError("Message trop long.")
+            data = json.loads(self.rfile.read(n))
+            out = {}
+            if self.path == "/setup/connect":
+                out = config.discover()
+            elif self.path == "/setup/save":
+                config.save(data)
+                meetings.reload()
+            elif self.path == "/setup/propose":
+                out = onboard.propose(data)
+            elif self.path == "/setup/create":
+                out = onboard.create(data.get("answers") or {}, data.get("plan") or {})
+                meetings.reload()
+            elif config.load():
+                meetings.action(data)
+            else:
+                raise ValueError("Configuration à terminer.")
+            code = 200
+        except Exception as e:
+            code, out = 400, {"error": clean(e)}
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(out).encode())
+
+    def log_message(self, *a):
+        pass
+
+if __name__ == "__main__":
+    print("QG AGI-BOT : http://127.0.0.1:%d  (Ctrl+C pour arrêter)" % PORT)
+    threading.Thread(target=meetings.scheduler, daemon=True).start()
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
