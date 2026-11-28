@@ -71,6 +71,38 @@ A clickable org chart, department pages, scheduled tasks, results and errors.
 
 Day and night, a living street, a park, a rooftop hero, fireworks when you celebrate a win, and your logo on top of the tower.
 
+## 🌙 Your agency by night
+
+Windows light up and go dark, and your company name shines in the sky.
+
+<img src="docs/night.png" alt="The agency at night with a spotlight showing the company name" width="100%">
+
+## 📝 Three questions, then your agency
+
+<div align="center"><img src="docs/form-en.png" alt="Three-question setup form" width="70%"></div>
+
+## 🌍 Supported languages
+
+| | Language | Onboarding and tutorial | Dashboard menus and main labels | Agents asked to reply in it |
+|---|---|:---:|:---:|:---:|
+| 🇫🇷 | Français | ✅ | ✅ base language | ✅ |
+| 🇬🇧 | English | ✅ | 🟡 most labels | ✅ |
+| 🇨🇳 | 中文 | ✅ | 🟡 main labels | ✅ |
+| 🇪🇸 | Español | ✅ | 🟡 main labels | ✅ |
+| 🇮🇱 | עברית (RTL) | ✅ | 🟡 main labels | ✅ |
+| 🇸🇦 | العربية (RTL) | ✅ | 🟡 main labels | ✅ |
+| 🇷🇺 | Русский | ✅ | 🟡 main labels | ✅ |
+| 🇩🇪 | Deutsch | ✅ | 🟡 main labels | ✅ |
+| 🇮🇹 | Italiano | ✅ | 🟡 main labels | ✅ |
+
+🟡 means longer dashboard sentences still appear in French. Right-to-left layout applies to onboarding and tutorial. Translation fixes are welcome.
+
+| Español | 中文 | Deutsch |
+|:---:|:---:|:---:|
+| <img src="docs/lang-es.png" alt="Welcome tutorial in Spanish" width="100%"> | <img src="docs/lang-zh.png" alt="Welcome tutorial in Chinese" width="100%"> | <img src="docs/lang-de.png" alt="Welcome tutorial in German" width="100%"> |
+| **עברית** | **العربية** | **Русский** |
+| <img src="docs/lang-he.png" alt="Welcome tutorial in Hebrew" width="100%"> | <img src="docs/lang-ar.png" alt="Welcome tutorial in Arabic" width="100%"> | <img src="docs/lang-ru.png" alt="Welcome tutorial in Russian" width="100%"> |
+
 ## 🚀 Quick start
 
 **Prerequisites:** [OpenClaw](https://docs.openclaw.ai) with at least one working model, and Python 3.9+. Tested on macOS only.
@@ -82,8 +114,6 @@ python3 server.py        # or double-click start.command
 ```
 
 Open http://127.0.0.1:8788 and follow the assistant. Back up `~/.openclaw/openclaw.json` first: approving a proposal adds real agents.
-
-Onboarding and tutorial: English, French, Chinese, Spanish, Hebrew, Arabic, Russian, German, Italian.
 
 ## 🤖 How autonomous is it?
 
