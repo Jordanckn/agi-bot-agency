@@ -37,7 +37,7 @@ Until now, that organisational discipline came with headcount. Here it is **brou
 
 <sub>Inspired by common management practices. Not affiliated with, or endorsed by, any particular company.</sub>
 
-<p align="center"><img src="https://flagcdn.com/w40/fr.png" alt="Français" title="Français" width="28"> &nbsp; <img src="https://flagcdn.com/w40/gb.png" alt="English" title="English" width="28"> &nbsp; <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="28"> &nbsp; <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="28"> &nbsp; <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="28"> &nbsp; <img src="https://flagcdn.com/w40/sa.png" alt="العربية" title="العربية" width="28"> &nbsp; <img src="https://flagcdn.com/w40/ru.png" alt="Русский" title="Русский" width="28"> &nbsp; <img src="https://flagcdn.com/w40/de.png" alt="Deutsch" title="Deutsch" width="28"> &nbsp; <img src="https://flagcdn.com/w40/it.png" alt="Italiano" title="Italiano" width="28"><br><sub>Onboarding and tutorial in 9 languages</sub></p>
+<p align="center"><img src="https://flagcdn.com/w40/fr.png" alt="Français" title="Français" width="28"> &nbsp; <img src="https://flagcdn.com/w40/us.png" alt="English" title="English" width="28"> &nbsp; <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="28"> &nbsp; <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="28"> &nbsp; <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="28"> &nbsp; <img src="https://flagcdn.com/w40/sa.png" alt="العربية" title="العربية" width="28"> &nbsp; <img src="https://flagcdn.com/w40/ru.png" alt="Русский" title="Русский" width="28"> &nbsp; <img src="https://flagcdn.com/w40/de.png" alt="Deutsch" title="Deutsch" width="28"> &nbsp; <img src="https://flagcdn.com/w40/it.png" alt="Italiano" title="Italiano" width="28"><br><sub>Onboarding and tutorial in 9 languages</sub></p>
 
 ## Three questions. One AI-run agency.
 
@@ -88,7 +88,7 @@ Windows light up and go dark, and your company name shines in the sky.
 | Language | Onboarding and tutorial | Dashboard menus and main labels | Agents asked to reply in it |
 |---|:---:|:---:|:---:|
 | <img src="https://flagcdn.com/w40/fr.png" alt="Français" title="Français" width="22"> &nbsp;Français | Yes | Yes, base language | Yes |
-| <img src="https://flagcdn.com/w40/gb.png" alt="English" title="English" width="22"> &nbsp;English | Yes | Most labels | Yes |
+| <img src="https://flagcdn.com/w40/us.png" alt="English" title="English" width="22"> &nbsp;English | Yes | Most labels | Yes |
 | <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="22"> &nbsp;中文 | Yes | Main labels | Yes |
 | <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="22"> &nbsp;Español | Yes | Main labels | Yes |
 | <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="22"> &nbsp;עברית (RTL) | Yes | Main labels | Yes |
