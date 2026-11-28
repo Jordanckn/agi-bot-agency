@@ -12,7 +12,7 @@ Turn your [OpenClaw](https://docs.openclaw.ai) agents into a living, immersive a
 
 ![Local first](https://img.shields.io/badge/local--first-127.0.0.1-2ea44f) ![No dependencies](https://img.shields.io/badge/Python-no%20dependencies-3776AB) ![Languages](https://img.shields.io/badge/onboarding-9%20languages-8A2BE2)
 
-<img src="docs/city.png" alt="The agency headquarters in an animated city" width="100%">
+<img src="docs/city-window.png" alt="The agency headquarters in an animated city" width="100%">
 
 </div>
 
@@ -47,25 +47,25 @@ Your AI proposes an organisation. You approve it. AGI-BOT creates the agents in 
 
 **You** → **AI CEO** → **Department managers** → **Agents, launched as sub-agents**
 
-<img src="docs/onboarding.png" alt="Onboarding screen" width="100%">
+<img src="docs/onboarding-window.png" alt="Onboarding screen" width="100%">
 
 ## Watch your company work
 
 Offices light up, documents travel between desks when agents delegate, and managers walk to the meeting room.
 
-<img src="docs/office.png" alt="Top-view office with managers and teams" width="100%">
+<img src="docs/office-window.png" alt="Top-view office with managers and teams" width="100%">
 
 ## Talk to your team
 
 Message everyone, or pick one agent with `@`. Get tables and diagrams, dictate, and listen to replies.
 
-<img src="docs/chat.png" alt="Conversation with a diagram and a table" width="100%">
+<img src="docs/chat-window.png" alt="Conversation with a diagram and a table" width="100%">
 
 ## Know who does what
 
 A clickable org chart, department pages, scheduled tasks, results and errors.
 
-<img src="docs/orgchart.png" alt="Organisation chart" width="100%">
+<img src="docs/orgchart-window.png" alt="Organisation chart" width="100%">
 
 ## And it's fun
 
@@ -75,11 +75,11 @@ Day and night, a living street, a park, a rooftop hero, fireworks when you celeb
 
 Windows light up and go dark, and your company name shines in the sky.
 
-<img src="docs/night.png" alt="The agency at night with a spotlight showing the company name" width="100%">
+<img src="docs/night-window.png" alt="The agency at night with a spotlight showing the company name" width="100%">
 
 ## Three questions, then your agency
 
-<div align="center"><img src="docs/form-en.png" alt="Three-question setup form" width="70%"></div>
+<div align="center"><img src="docs/form-en-window.png" alt="Three-question setup form" width="70%"></div>
 
 ## Supported languages
 
@@ -99,9 +99,9 @@ Windows light up and go dark, and your company name shines in the sky.
 
 | Español | 中文 | Deutsch |
 |:---:|:---:|:---:|
-| <img src="docs/lang-es.png" alt="Welcome tutorial in Spanish" width="100%"> | <img src="docs/lang-zh.png" alt="Welcome tutorial in Chinese" width="100%"> | <img src="docs/lang-de.png" alt="Welcome tutorial in German" width="100%"> |
+| <img src="docs/lang-es-window.png" alt="Welcome tutorial in Spanish" width="100%"> | <img src="docs/lang-zh-window.png" alt="Welcome tutorial in Chinese" width="100%"> | <img src="docs/lang-de-window.png" alt="Welcome tutorial in German" width="100%"> |
 | **עברית** | **العربية** | **Русский** |
-| <img src="docs/lang-he.png" alt="Welcome tutorial in Hebrew" width="100%"> | <img src="docs/lang-ar.png" alt="Welcome tutorial in Arabic" width="100%"> | <img src="docs/lang-ru.png" alt="Welcome tutorial in Russian" width="100%"> |
+| <img src="docs/lang-he-window.png" alt="Welcome tutorial in Hebrew" width="100%"> | <img src="docs/lang-ar-window.png" alt="Welcome tutorial in Arabic" width="100%"> | <img src="docs/lang-ru-window.png" alt="Welcome tutorial in Russian" width="100%"> |
 
 ## Quick start
 
