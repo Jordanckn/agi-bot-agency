@@ -37,6 +37,8 @@ Until now, that organisational discipline came with headcount. Here it is **brou
 
 <sub>Inspired by common management practices. Not affiliated with, or endorsed by, any particular company.</sub>
 
+<p align="center"><img src="https://flagcdn.com/w40/fr.png" alt="Français" title="Français" width="28"> &nbsp; <img src="https://flagcdn.com/w40/gb.png" alt="English" title="English" width="28"> &nbsp; <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="28"> &nbsp; <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="28"> &nbsp; <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="28"> &nbsp; <img src="https://flagcdn.com/w40/sa.png" alt="العربية" title="العربية" width="28"> &nbsp; <img src="https://flagcdn.com/w40/ru.png" alt="Русский" title="Русский" width="28"> &nbsp; <img src="https://flagcdn.com/w40/de.png" alt="Deutsch" title="Deutsch" width="28"> &nbsp; <img src="https://flagcdn.com/w40/it.png" alt="Italiano" title="Italiano" width="28"><br><sub>Onboarding and tutorial in 9 languages</sub></p>
+
 ## Three questions. One AI-run agency.
 
 1. **What is your company called?**
@@ -85,22 +87,22 @@ Windows light up and go dark, and your company name shines in the sky.
 
 | Language | Onboarding and tutorial | Dashboard menus and main labels | Agents asked to reply in it |
 |---|:---:|:---:|:---:|
-| Français | Yes | Yes, base language | Yes |
-| English | Yes | Most labels | Yes |
-| 中文 | Yes | Main labels | Yes |
-| Español | Yes | Main labels | Yes |
-| עברית (RTL) | Yes | Main labels | Yes |
-| العربية (RTL) | Yes | Main labels | Yes |
-| Русский | Yes | Main labels | Yes |
-| Deutsch | Yes | Main labels | Yes |
-| Italiano | Yes | Main labels | Yes |
+| <img src="https://flagcdn.com/w40/fr.png" alt="Français" title="Français" width="22"> &nbsp;Français | Yes | Yes, base language | Yes |
+| <img src="https://flagcdn.com/w40/gb.png" alt="English" title="English" width="22"> &nbsp;English | Yes | Most labels | Yes |
+| <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="22"> &nbsp;中文 | Yes | Main labels | Yes |
+| <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="22"> &nbsp;Español | Yes | Main labels | Yes |
+| <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="22"> &nbsp;עברית (RTL) | Yes | Main labels | Yes |
+| <img src="https://flagcdn.com/w40/sa.png" alt="العربية" title="العربية" width="22"> &nbsp;العربية (RTL) | Yes | Main labels | Yes |
+| <img src="https://flagcdn.com/w40/ru.png" alt="Русский" title="Русский" width="22"> &nbsp;Русский | Yes | Main labels | Yes |
+| <img src="https://flagcdn.com/w40/de.png" alt="Deutsch" title="Deutsch" width="22"> &nbsp;Deutsch | Yes | Main labels | Yes |
+| <img src="https://flagcdn.com/w40/it.png" alt="Italiano" title="Italiano" width="22"> &nbsp;Italiano | Yes | Main labels | Yes |
 
 "Main labels" and "Most labels" mean longer dashboard sentences still appear in French. Right-to-left layout applies to onboarding and tutorial. Translation fixes are welcome.
 
-| Español | 中文 | Deutsch |
+| <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="18"> Español | <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="18"> 中文 | <img src="https://flagcdn.com/w40/de.png" alt="Deutsch" title="Deutsch" width="18"> Deutsch |
 |:---:|:---:|:---:|
 | <img src="docs/lang-es-window.png" alt="Welcome tutorial in Spanish" width="100%"> | <img src="docs/lang-zh-window.png" alt="Welcome tutorial in Chinese" width="100%"> | <img src="docs/lang-de-window.png" alt="Welcome tutorial in German" width="100%"> |
-| **עברית** | **العربية** | **Русский** |
+| <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="18"> **עברית** | <img src="https://flagcdn.com/w40/sa.png" alt="العربية" title="العربية" width="18"> **العربية** | <img src="https://flagcdn.com/w40/ru.png" alt="Русский" title="Русский" width="18"> **Русский** |
 | <img src="docs/lang-he-window.png" alt="Welcome tutorial in Hebrew" width="100%"> | <img src="docs/lang-ar-window.png" alt="Welcome tutorial in Arabic" width="100%"> | <img src="docs/lang-ru-window.png" alt="Welcome tutorial in Russian" width="100%"> |
 
 ## Quick start
