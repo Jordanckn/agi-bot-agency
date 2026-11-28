@@ -8,7 +8,7 @@ Turn your [OpenClaw](https://docs.openclaw.ai) agents into a living, immersive a
 
 <a href="https://docs.openclaw.ai"><img src="docs/openclaw-logo.svg" alt="OpenClaw logo" width="84"></a>
 
-** Requires [OpenClaw](https://docs.openclaw.ai), installed and configured, before anything else.**
+**Requires [OpenClaw](https://docs.openclaw.ai), installed and configured, before anything else.**
 
 ![Local first](https://img.shields.io/badge/local--first-127.0.0.1-2ea44f) ![No dependencies](https://img.shields.io/badge/Python-no%20dependencies-3776AB) ![Languages](https://img.shields.io/badge/onboarding-9%20languages-8A2BE2)
 
