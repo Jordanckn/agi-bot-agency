@@ -16,6 +16,27 @@ Turn your [OpenClaw](https://docs.openclaw.ai) agents into a living, immersive a
 
 </div>
 
+<div align="center"><img src="docs/team.svg" alt="The AI team: you, the CEO and department managers" width="100%"></div>
+
+## 🏛️ Big-company organisation, for small businesses
+
+AGI-BOT borrows the way large organisations work, the kind of structure found in **banking, insurance and tech**: clear leadership, specialised departments, managers who brief their teams, delegation, quality checks, meetings, reporting and human sign-off.
+
+Until now, that organisational discipline came with headcount. Here it is **brought to small businesses, freelancers and teams**, as something concrete you can see:
+
+| In a large company | In your AGI-BOT agency |
+|---|---|
+| Board / owner | You |
+| Chief executive | AI CEO |
+| Department heads | Manager agents |
+| Specialists | Agents launched as sub-agents |
+| Committee meetings | Meetings you call, with missions you approve |
+| Org chart and reporting | Live org chart, department pages, results and errors |
+
+**No theory to read first: install it, answer three questions, and watch the organisation work.**
+
+<sub>Inspired by common management practices. Not affiliated with, or endorsed by, any particular company.</sub>
+
 ## ✨ Three questions. One AI-run agency.
 
 1. **What is your company called?**
