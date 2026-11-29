@@ -4,6 +4,9 @@ import json, os, re, sqlite3, threading, time
 import config
 import onboard
 import meetings
+import cascade
+import recruit
+import fils
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 HOME = config.HOME
@@ -133,7 +136,7 @@ def snapshot():
                 links.append({"from": r["a"], "to": r["b"], "label": clean(r["label"], 60)})
     except Exception as e:
         errors.append("échanges : " + clean(e))
-    return {"staff": staff, "links": links, "meeting": meetings.info(), "now": int(time.time() * 1000), "agents": agents, "jobs": jobs, "tasks": tasks, "errors": errors}
+    return {"staff": staff, "links": links, "meeting": meetings.info(), "cascade": cascade.info(), "now": int(time.time() * 1000), "agents": agents, "jobs": jobs, "tasks": tasks, "errors": errors}
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -156,6 +159,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.end_headers()
         elif self.path != "/" and not config.load():
             return self.send_error(409)
+        elif self.path in ("/salle.js", "/voix.js", "/fils.js", "/recrutement"):
+            name = "recrutement.html" if self.path == "/recrutement" else self.path[1:]
+            with open(os.path.join(HERE, name), "rb") as f:
+                body = f.read()
+            kind = "text/html; charset=utf-8" if name.endswith(".html") else "text/javascript; charset=utf-8"
+        elif self.path == "/recrutement/etat":
+            body, kind = json.dumps(recruit.info()).encode(), "application/json"
+        elif self.path == "/fils" or self.path.startswith("/fils?id="):
+            try:
+                got = fils.listing() if self.path == "/fils" else fils.get(self.path[9:])
+            except Exception:
+                return self.send_error(404)
+            body, kind = json.dumps(got).encode(), "application/json"
         elif self.path == "/api":
             try:
                 body, kind = json.dumps(snapshot()).encode(), "application/json"
@@ -180,12 +196,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Seule la page du QG peut agir : même origine et en-tête dédié (anti-CSRF).
         host = self.headers.get("Host")
-        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
+        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/fils", "/recrutement", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
                 or self.headers.get("Origin") != "http://" + host or self.headers.get("X-QG") != "1"):
             return self.send_error(403)
         try:
             n = int(self.headers.get("Content-Length", 0))
-            if n > 30000:
+            if n > 40000:
                 raise ValueError("Message trop long.")
             data = json.loads(self.rfile.read(n))
             out = {}
@@ -200,7 +216,12 @@ class Handler(BaseHTTPRequestHandler):
                 out = onboard.create(data.get("answers") or {}, data.get("plan") or {})
                 meetings.reload()
             elif config.load():
-                meetings.action(data)
+                if self.path == "/fils":
+                    out = fils.action(data)
+                elif self.path == "/recrutement":
+                    recruit.action(data)
+                else:
+                    (cascade if data.get("kind") in ("cascade", "produce", "retry") else meetings).action(data)
             else:
                 raise ValueError("Configuration à terminer.")
             code = 200
@@ -217,4 +238,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     print("QG AGI-BOT : http://127.0.0.1:%d  (Ctrl+C pour arrêter)" % PORT)
     threading.Thread(target=meetings.scheduler, daemon=True).start()
+    threading.Thread(target=fils.titler, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

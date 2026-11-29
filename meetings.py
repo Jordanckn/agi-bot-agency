@@ -1,4 +1,4 @@
-"""Réunions : le QG fait parler les agents un par un (le Mac n'a que 8 Go)."""
+"""Réunions : le QG fait parler les agents un par un (pour ménager la machine)."""
 import json, os, re, sqlite3, subprocess, threading, time
 import config
 
@@ -26,6 +26,8 @@ os.makedirs(DIR, exist_ok=True)
 lock = threading.RLock()
 turn = threading.Lock()
 BUSY = ("en cours", "distribution")
+SPEAK, BUDGET = 150, 15 * 60   # secondes : par prise de parole, et pour tout le tour de table
+INBOX, HURRY = [], threading.Event()   # interventions de {OWNER} pendant que les managers parlent
 
 def path(mid):
     return os.path.join(DIR, mid + ".json")
@@ -36,8 +38,26 @@ def save(m):
             json.dump(m, f, ensure_ascii=False, indent=1)
         os.replace(path(m["id"]) + ".tmp", path(m["id"]))
 
+ACTIVE = os.path.join(DIR, "actif.txt")   # conversation rouverte par {OWNER}, ou "nouvelle" (fil vide)
+
+def activate(mid):
+    with lock:
+        if mid:
+            with open(ACTIVE, "w") as f:
+                f.write(mid)
+        elif os.path.exists(ACTIVE):
+            os.remove(ACTIVE)
+
 def latest():
     with lock:
+        if os.path.exists(ACTIVE):
+            with open(ACTIVE) as f:
+                chosen = f.read().strip()
+            if chosen == "nouvelle":
+                return None
+            if os.path.exists(path(chosen)):
+                with open(path(chosen)) as f:
+                    return json.load(f)
         names = sorted(n for n in os.listdir(DIR) if n.startswith("r-") and n.endswith(".json"))
         if not names:
             return None
@@ -58,7 +78,7 @@ def texts(o):
                 return found
     return []
 
-def ask(agent, mid, message, timeout=600):
+def ask(agent, mid, message, timeout=600, grace=120):
     binary = config.openclaw_bin()
     env = dict(os.environ, PATH=os.path.dirname(binary) + ":" + os.environ.get("PATH", ""))
     message = message.replace("{OWNER}", OWNER).replace("{AGENCY}", AGENCY)
@@ -69,35 +89,86 @@ def ask(agent, mid, message, timeout=600):
     cmd = [binary, "agent", "--agent", agent, "--session-key", "agent:%s:reunion-%s" % (agent, mid),
            "--timeout", str(timeout), "--json", "--message", message]
     with turn:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 120, env=env, cwd=HERE)
+        for attempt in range(3):
+            began = time.time()
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + grace, env=env, cwd=HERE)
+            # OpenClaw échoue parfois avant de démarrer l'agent : seul ce cas rapide est relancé sans risque de doublon
+            if not (r.returncode and "MCP runtime cleanup could not confirm closure" in r.stderr + r.stdout and time.time() - began < 60):
+                break
+            time.sleep(15)
     start = r.stdout.find("{")
     if r.returncode or start < 0:
-        raise RuntimeError((r.stderr or r.stdout).strip()[-300:] or "aucune réponse")
+        noise = ("Retrying with", "MCP runtime cleanup", "plugins/cleanup", "trace-warnings", "Warning:")
+        lines = [x for x in (r.stderr + "\n" + r.stdout).splitlines() if x.strip() and not any(n in x for n in noise)]
+        raise RuntimeError("\n".join(lines)[-300:] or "erreur passagère d'OpenClaw")
     out = "\n".join(texts(json.JSONDecoder().raw_decode(r.stdout[start:])[0])).strip()
     if not out:
         raise RuntimeError("réponse vide")
     return out
 
+LIMIT, KEEP = 6000, 8   # tokens (environ 4 caractères) avant résumé ; derniers messages gardés mot pour mot
+
+def lines(messages):
+    return "\n".join("%s : %s" % (OWNER if x["who"] == "Owner" else NAMES.get(x["who"], x["who"]), x["text"]) for x in messages)
+
 def transcript(m):
-    return "\n".join("%s : %s" % (NAMES.get(x["who"], x["who"]), x["text"]) for x in m["messages"])[-7000:]
+    recent = lines(m["messages"][m.get("compacted", 0):])[-7000:]
+    return ("Résumé des échanges anciens :\n%s\nDerniers échanges :\n%s" % (m["summary"], recent)) if m.get("summary") else recent
+
+def compact(m):
+    """Résume les vieux messages quand la conversation devient longue ; l'historique reste entier."""
+    start, end = m.get("compacted", 0), len(m["messages"]) - KEEP
+    if end <= start or len(lines(m["messages"][start:])) // 4 <= LIMIT:
+        return
+    try:
+        m["summary"] = ask(CEO, "%s-resume-%d" % (m["id"], end), "Tâche de résumé uniquement, aucune action. Fusionne en 400 mots maximum, "
+                           "sous les rubriques : Objectif, Décisions, Faits et chiffres cités, Tâches ouvertes, Préférences de {OWNER}. "
+                           "N'invente rien.\nRésumé existant :\n%s\nNouveaux échanges :\n%s" % (m.get("summary") or "(aucun)", lines(m["messages"][start:end])[-60000:]))
+        m["compacted"] = end
+        save(m)
+    except Exception:
+        pass   # retenté au message suivant
 
 RULES = ("RÉUNION {AGENCY} : discussion uniquement. N'exécute aucune action : rien à publier, envoyer, modifier "
          "ou programmer, pas de navigateur. Ne présente rien comme fait sans preuve. Réponds en français. "
          "Si un schéma aide, ajoute un bloc ```schema avec une flèche par ligne (Départ -> Arrivée : légende), 12 lignes maximum, "
          "puis ``` ; pour comparer, un tableau avec des barres verticales |.")
 
+def drain(m):
+    while INBOX:
+        say(m, "Owner", INBOX.pop(0))
+
 def round_table(m):
-    m["status"] = "en cours"
+    """Tour de table sous maître du temps : temps limité par personne et au total, personne ne bloque les autres."""
+    HURRY.clear()
+    m.update(status="en cours", deadline=int((time.time() + BUDGET) * 1000), speak=SPEAK)
     save(m)
+    heard, late = 0, False
     for a in MANAGERS:
-        m["speaker"] = a
+        drain(m)
+        left = m["deadline"] / 1000 - time.time()
+        if HURRY.is_set() or left < 30:
+            late = True
+            say(m, "système", "Maître du temps : on s'arrête là et on conclut. %d pôles sur %d ont parlé." % (heard, len(MANAGERS)))
+            break
+        m["speaker"], m["since"] = a, int(time.time() * 1000)
         save(m)
         try:
-            say(m, a, ask(a, m["id"], "%s\nPlan stratégique : %s\nÉchanges jusqu'ici :\n%s\n\nTu es le manager du pôle %s. "
-                "En 6 lignes maximum : état réel, proposition concrète, blocage, et au besoin UNE question à {OWNER}."
-                % (RULES, PLAN, transcript(m), NAMES[a])))
+            limit = int(min(SPEAK, left))
+            out = ask(a, m["id"], "%s\nPlan stratégique : %s\nÉchanges jusqu'ici :\n%s\n\nTu es le manager du pôle %s. "
+                      "Le maître du temps te donne un tour court : n'utilise aucun outil, ne redis pas ce qui a été dit, fais avancer vers une décision. "
+                      "Première ligne exactement « À : <nom> » : de préférence le pôle dont tu complètes ou contestes l'idée, {OWNER} seulement pour une décision. Puis 60 mots maximum. "
+                      "Dernière ligne exactement « IDÉE : <ta proposition en 12 mots maximum> »."
+                      % (RULES, PLAN, transcript(m), NAMES[a]), limit, grace=20)
+            say(m, a, out[:900])
+            heard += 1
+        except subprocess.TimeoutExpired:
+            say(m, "système", "Maître du temps : temps écoulé pour %s, on passe au suivant." % NAMES[a])
         except Exception as e:
             say(m, "système", "%s n'a pas pu répondre : %s" % (NAMES[a], str(e)[:200]))
+    drain(m)
+    if late:
+        return conclude(m)
     m["speaker"], m["status"] = "", "à toi"
     save(m)
 
@@ -160,6 +231,7 @@ def status_of(agent):
 def ask_one(m, a, act=False):
     m["status"], m["speaker"] = "en cours", a
     save(m)
+    compact(m)
     try:
         if act:
             head = ("Conversation {AGENCY}. {OWNER} t'autorise à DÉCIDER et à AGIR dans ton périmètre pour son dernier message. "
@@ -186,6 +258,7 @@ def start(reason, origin="Owner"):
         m = {"id": mid, "reason": reason, "origin": origin, "status": "en cours", "speaker": "",
              "started": int(time.time() * 1000), "messages": [], "missions": []}
         say(m, "Owner" if origin == "Owner" else CEO, "Ordre du jour : " + reason)
+        activate(None)
     threading.Thread(target=round_table, args=(m,), daemon=True).start()
 
 def action(data):
@@ -194,12 +267,22 @@ def action(data):
         if not text:
             raise ValueError("Indique la raison de la réunion.")
         return start(text)
+    if kind in ("intervene", "hurry"):
+        m = latest()
+        if not m or m["status"] != "en cours" or m.get("private"):
+            raise ValueError("Aucun tour de table en cours.")
+        if kind == "hurry":
+            HURRY.set()
+        elif text:
+            INBOX.append(text)
+        return
     with lock:
         m = latest()
         if kind == "ask" and text and data.get("agent") in NAMES and (not m or m["status"] == "terminée"):
             mid = "r-" + time.strftime("%Y%m%d-%H%M%S")
             m = {"id": mid, "reason": text, "origin": "Owner", "status": "à toi", "speaker": "", "private": True,
                  "started": int(time.time() * 1000), "messages": [], "missions": []}
+            activate(None)
         if not m or m["status"] in BUSY:
             raise ValueError("Attends que les agents aient fini de parler.")
         if kind == "ask" and text and data.get("agent") in NAMES and m["status"] in ("à toi", "à valider"):
@@ -209,6 +292,12 @@ def action(data):
             save(m)
             threading.Thread(target=ask_one, args=(m, who, data.get("act") is True), daemon=True).start()
             return
+        if kind == "edit" and text and isinstance(data.get("index"), int) and 0 <= data["index"] < len(m["messages"]):
+            msg = m["messages"][data["index"]]
+            if msg["who"] != "Owner":
+                raise ValueError("Seuls tes messages sont modifiables.")
+            msg["text"], msg["edited"] = text, int(time.time() * 1000)
+            return save(m)
         if kind == "drop" and m["status"] == "à valider" and isinstance(data.get("index"), int) and 0 <= data["index"] < len(m["missions"]):
             m["missions"].pop(data["index"])
             return save(m)
@@ -245,9 +334,6 @@ def scheduler():
             json.dump({"next": time.time() + EVERY}, f)
     while True:
         try:
-            if not reload():
-                time.sleep(10)
-                continue
             if os.path.exists(REQUEST):
                 with open(REQUEST) as f:
                     reason = f.read().strip()[:2000]

@@ -1,5 +1,6 @@
 config.json
 meetings/
+*.avant-*
 PLAN.md
 __pycache__/
 *.log

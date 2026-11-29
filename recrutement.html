@@ -1,0 +1,33 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recrutement · AGI-BOT</title>
+<style>
+:root{--bg:#0d1017;--card:#181d29;--line:#252c3b;--text:#e8ecf4;--dim:#8d96aa;--gold:#d4a84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:720px;margin:auto;padding:24px}
+a{color:var(--dim);text-decoration:none}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+textarea,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 13px}textarea{width:100%;margin:6px 0 14px;resize:vertical}
+button{cursor:pointer;margin-right:8px}button.main{background:var(--gold);border-color:var(--gold);color:#171307;font-weight:600}button:disabled{opacity:.5}.dim{color:var(--dim)}.ko{color:#ff8d8d}ul{margin:8px 0 0;padding-left:20px}
+</style></head><body><main>
+<a href="/">← Retour au QG</a><h1>Recrutement</h1>
+<p class="dim">Dis au CEO ce qui te manque. Il pose 3 questions, propose des pôles, et rien n'est créé avant ton accord.</p>
+<div id="box"></div><div id="err" class="ko" role="alert"></div></main>
+<script>
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let SIG="";
+async function post(body){$("err").textContent="";try{const r=await fetch("/recrutement",{method:"POST",headers:{"Content-Type":"application/json","X-QG":"1"},body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw new Error(j.error);SIG="";await load();return true}catch(e){$("err").textContent=e instanceof TypeError?"Le serveur du QG ne répond pas.":e.message;return false}}
+const btn=(label,main,run)=>{const b=el("button",main?"main":"",label);b.onclick=async()=>{b.disabled=true;await run();b.disabled=false};return b};
+const area=(rows,ph)=>{const t=el("textarea");t.rows=rows;if(ph)t.placeholder=ph;return t};
+const restart=()=>btn("Nouvelle demande",false,()=>post({kind:"cancel"}));
+function draw(s){const box=$("box"),card=el("div","card");box.replaceChildren(card);
+ if(!s){const t=area(4,"Exemple : je veux un service pour suivre les clients après la livraison de leur site.");t.setAttribute("aria-label","Ton besoin");card.append(el("b","","De quoi as-tu besoin ?"),t,btn("Parler au CEO",true,()=>post({kind:"start",text:t.value})));return}
+ card.append(el("div","dim","Ta demande"),el("div","",s.need));
+ const next=el("div","card");box.append(next);
+ if(s.pending){next.append(el("div","","Le CEO réfléchit… (de 30 secondes à quelques minutes)"));return}
+ if(s.erreur){next.append(el("div","ko",s.erreur),btn("Réessayer",true,()=>post({kind:"retry"})),restart());return}
+ if(s.step==="reponses"){const fields=s.questions.map((q,i)=>{const t=area(2);t.setAttribute("aria-label",q);next.append(el("b","",(i+1)+". "+q),t);return t});next.append(btn("Envoyer mes réponses",true,()=>post({kind:"answers",answers:fields.map(f=>f.value)})),restart());return}
+ if(s.step==="proposition"){next.append(el("b","","Proposition du CEO"),el("div","",s.resume));
+  const checks=s.poles.map(p=>{const c=el("div","card"),l=el("label"),k=el("input");k.type="checkbox";k.checked=true;l.append(k,el("b",""," Pôle "+p.nom));const u=el("ul");for(const e of p.employes)u.append(el("li","",e.poste+" : "+e.mission));c.append(l,el("div","dim","Manager : "+p.mission),u);box.append(c);return k});
+  if(s.poles.length)box.append(btn("Recruter les pôles cochés",true,()=>post({kind:"hire",choice:checks.map((k,i)=>k.checked?i:-1).filter(i=>i>=0)})));box.append(restart());return}
+ if(s.step==="recrute"){next.append(el("div","","✅ Recrutement fait : "+s.created.join(", ")+". Les nouveaux pôles sont dans le QG."),restart());return}
+ next.append(el("div","","La demande a été interrompue."),restart())}
+async function load(){let s;try{s=await(await fetch("/recrutement/etat",{cache:"no-store"})).json()}catch(_){return}const sig=JSON.stringify(s);if(sig!==SIG){SIG=sig;draw(s)}}
+setInterval(load,3000);load();
+</script></body></html>

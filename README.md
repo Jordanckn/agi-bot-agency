@@ -57,6 +57,20 @@ Offices light up, documents travel between desks when agents delegate, and manag
 
 <img src="docs/office-window.png" alt="Top-view office with managers and teams" width="100%">
 
+## Meetings that end on time
+
+Managers leave their offices, the view zooms into the meeting room, and a board shows who proposes what. A timekeeper limits each speaker and the whole round; you can step in or ask to conclude.
+
+## Conversations, kept in order
+
+History by date or folder, automatic titles, archive and delete, summaries for long threads, and a voice mode that writes into the same conversation (Chrome or Safari).
+
+## Hire as you grow
+
+Tell the AI CEO what is missing: three questions, a proposal of departments and specialists, and nothing is created until you approve. Orders cascade from CEO to managers to staff, and "delivered" means a file really exists.
+
+> The screens for meetings, history, hiring and orders are currently in French. Break animations are decoration; "working" reflects a real task.
+
 ## Talk to your team
 
 Message everyone, or pick one agent with `@`. Get tables and diagrams, dictate, and listen to replies.
