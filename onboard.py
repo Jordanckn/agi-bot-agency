@@ -124,7 +124,7 @@ def create(answers, plan, dry_run=False):
         entries[aid] = {"name": name, "workspace": ws, "identity": {"name": name}}
         if allow:
             entries[aid]["subagents"] = {"allowAgents": [aid] + allow}
-        files[ws] = "# %s — %s\n\nCompany: %s. Human owner: %s.\n\nMission: %s\n%s" % (role, name, company, owner, mission, rules)
+        files[ws] = "# %s — %s\n\nCompany: %s. Human owner: %s.\n\nMission: %s\n%s" % (role, name, company, owner, mission, rules) + config.ways(role)
 
     ceo, managers = base + "-ceo", []
     for i, pole in enumerate(plan["poles"]):

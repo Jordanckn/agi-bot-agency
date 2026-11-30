@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Tableau de bord local AGI-BOT : lecture seule des données OpenClaw."""
-import json, os, re, sqlite3, threading, time
+import json, os, re, sqlite3, subprocess, threading, time
 import config
 import onboard
 import meetings
 import cascade
 import recruit
 import fils
+import fiche
+import statistiques
+import gardien
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 HOME = config.HOME
@@ -32,6 +35,22 @@ def rows(path, sql, args=()):
     finally:
         db.close()
 
+def jobs_fixed(job, st):
+    """Automatisation déjà rebranchée (par le gardien ou à la main) depuis son dernier échec : plus « bloquée »."""
+    return (st.get("lastRunStatus") or st.get("lastStatus")) == "error" and (job.get("updatedAtMs") or 0) > (st.get("lastRunAtMs") or 0)
+
+def toggle_job(data):
+    """Active ou met en pause une automatisation OpenClaw existante (un clic dans l'onglet Automatisations)."""
+    jid, on = str(data.get("id", "")), data.get("on")
+    if not re.fullmatch(r"[0-9a-f-]{8,64}", jid) or not isinstance(on, bool):
+        raise ValueError("Demande invalide.")
+    if not rows(config.state_db(), "select 1 from cron_jobs where job_id=?", (jid,)):
+        raise ValueError("Automatisation introuvable.")
+    r = subprocess.run([config.openclaw_bin(), "automations", "enable" if on else "disable", jid], capture_output=True, text=True, timeout=120)
+    if r.returncode:
+        raise ValueError("OpenClaw a refusé : " + clean((r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else "erreur"))
+    return {"ok": True, "on": on}
+
 def snapshot():
     errors = []
     conf = config.load()
@@ -39,17 +58,17 @@ def snapshot():
     state = HOME + "/state/openclaw.sqlite"
     jobs, tasks = [], []
     try:
-        for r in rows(state, "select job_id,name,agent_id,owner_agent_id,enabled,job_json,state_json from cron_jobs"):
-            job, st = json.loads(r["job_json"] or "{}"), json.loads(r["state_json"] or "{}")
+        for r in rows(state, "select * from cron_jobs"):
+            job, st = dict(json.loads(r["job_json"] or "{}"), updatedAtMs=r["updated_at"] if "updated_at" in r.keys() else 0), json.loads(r["state_json"] or "{}")
             st = st.get("state", st)
             s = job.get("schedule", {})
-            jobs.append({"agent": r["agent_id"] or r["owner_agent_id"] or "", "name": clean(r["name"], 90),
+            jobs.append({"id": r["job_id"], "agent": r["agent_id"] or r["owner_agent_id"] or "", "name": clean(r["name"], 90),
                          "enabled": bool(r["enabled"]),
                          "team": sorted(set(re.findall(r"emp-[a-z0-9-]+", (job.get("payload") or {}).get("message", "")))),
                          "when": " ".join(str(x) for x in (s.get("expr") or s.get("everyMs") or s.get("at"), s.get("tz")) if x),
                          "next": st.get("nextRunAtMs"), "lastRun": st.get("lastRunAtMs"),
-                         "status": st.get("lastRunStatus") or st.get("lastStatus"),
-                         "running": bool(st.get("runningAtMs")), "error": clean(st.get("lastError"))})
+                         "status": "réparée" if jobs_fixed(job, st) else st.get("lastRunStatus") or st.get("lastStatus"),
+                         "running": bool(st.get("runningAtMs")), "error": "" if jobs_fixed(job, st) else clean(st.get("lastError"))})
     except Exception as e:
         errors.append("automatisations : " + clean(e))
     try:
@@ -159,7 +178,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.end_headers()
         elif self.path != "/" and not config.load():
             return self.send_error(409)
-        elif self.path in ("/salle.js", "/voix.js", "/fils.js", "/recrutement"):
+        elif self.path == "/statistiques" and config.load():
+            body, kind = json.dumps(statistiques.get()).encode(), "application/json"
+        elif self.path.startswith("/fiche?id=") and config.load():
+            try:
+                got = fiche.get(self.path[10:])
+            except Exception as e:
+                got = {"error": clean(e)}
+            body, kind = json.dumps(got).encode(), "application/json"
+        elif self.path in ("/salle.js", "/voix.js", "/fils.js", "/fiche.js", "/statistiques.js", "/recrutement"):
             name = "recrutement.html" if self.path == "/recrutement" else self.path[1:]
             with open(os.path.join(HERE, name), "rb") as f:
                 body = f.read()
@@ -196,7 +223,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Seule la page du QG peut agir : même origine et en-tête dédié (anti-CSRF).
         host = self.headers.get("Host")
-        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/fils", "/recrutement", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
+        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/fils", "/recrutement", "/automatisation", "/fiche", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
                 or self.headers.get("Origin") != "http://" + host or self.headers.get("X-QG") != "1"):
             return self.send_error(403)
         try:
@@ -218,6 +245,10 @@ class Handler(BaseHTTPRequestHandler):
             elif config.load():
                 if self.path == "/fils":
                     out = fils.action(data)
+                elif self.path == "/automatisation":
+                    out = toggle_job(data)
+                elif self.path == "/fiche":
+                    out = fiche.save(data)
                 elif self.path == "/recrutement":
                     recruit.action(data)
                 else:
@@ -239,4 +270,6 @@ if __name__ == "__main__":
     print("QG AGI-BOT : http://127.0.0.1:%d  (Ctrl+C pour arrêter)" % PORT)
     threading.Thread(target=meetings.scheduler, daemon=True).start()
     threading.Thread(target=fils.titler, daemon=True).start()
+    threading.Thread(target=gardien.run, daemon=True).start()
+    threading.Thread(target=statistiques.run, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

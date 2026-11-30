@@ -134,9 +134,93 @@ RULES = ("RÉUNION {AGENCY} : discussion uniquement. N'exécute aucune action : 
          "Si un schéma aide, ajoute un bloc ```schema avec une flèche par ligne (Départ -> Arrivée : légende), 12 lignes maximum, "
          "puis ``` ; pour comparer, un tableau avec des barres verticales |.")
 
+def staff():
+    """Employés de l'agence : id -> (poste, manager), d'après la configuration."""
+    c = config.load() or {"poles": []}
+    return {it[2]: (it[0], p["id"]) for p in c["poles"] for it in p.get("team", []) if len(it) > 2}
+
+def known(a):
+    return a in NAMES or a in staff()
+
+def label(a):
+    if a in NAMES:
+        return NAMES[a]
+    t = staff().get(a)
+    return "%s (%s)" % (t[0], NAMES.get(t[1], t[1])) if t else a
+
+def boss_of(a):
+    """N+1 d'un agent : le manager pour un employé, le CEO pour un manager."""
+    t = staff().get(a)
+    return t[1] if t else (CEO if a in MANAGERS else None)
+
+def workspace(a):
+    try:
+        with open(os.path.join(config.HOME, "openclaw.json")) as f:
+            sec = json.load(f).get("agents", {})
+        e = (sec.get("entries") or {x["id"]: x for x in sec.get("list", [])}).get(a) or {}
+        return e.get("workspace") or ""
+    except (OSError, ValueError):
+        return ""
+
+def notify_boss(m, a, text, answer):
+    """Le responsable direct est prévenu : la demande du propriétaire s'ajoute à ses missions et à son fichier de suivi."""
+    b = boss_of(a)
+    m.setdefault("missions", []).append({"agent": a, "poste": label(a), "titre": text[:90], "details": "Demande directe à " + label(a),
+                                         "etat": "demande directe", "direct": True, "boss": b or "", "at": int(time.time() * 1000)})
+    space = workspace(b) if b else ""
+    if not space:
+        return
+    try:
+        with open(os.path.join(space, "DEMANDES-DIRECTES.md"), "a") as f:
+            f.write("\n## %s — %s → %s\nDemande : %s\nRéponse de l'agent : %s\nÀ faire : intègre-la au travail de l'équipe et vérifie le résultat.\n"
+                    % (time.strftime("%d/%m/%Y %H:%M"), OWNER, label(a), text[:600], re.sub(r"\s+", " ", answer)[:600]))
+    except OSError:
+        return
+    say(m, "système", "%s est informé : la demande est ajoutée à ses missions (DEMANDES-DIRECTES.md)." % label(b))
+
 def drain(m):
+    """Ajoute les interventions de {OWNER} ; renvoie ceux qu'il a interpellés avec @."""
+    targets = []
     while INBOX:
-        say(m, "Owner", INBOX.pop(0))
+        text, agent = INBOX.pop(0)
+        if agent:
+            say(m, "Owner", "@%s %s" % (NAMES[agent], text))
+            targets.append(agent)
+            if agent != CEO and agent not in m.setdefault("managers", []):
+                m["managers"].append(agent)   # interpellé : il rejoint la table
+        else:
+            say(m, "Owner", text)
+    return targets
+
+GENERAL = re.compile(r"\bAG\b|(?i:assembl[ée]e g[ée]n[ée]rale|tous les (managers|p[ôo]les)|tout le monde|toute l.[ée]quipe|point p[ée]riodique)")
+
+# en cours de réunion, seule une demande explicite élargit la table (« que tout le monde ait fini » n'en est pas une)
+EVERYONE = re.compile(r"\bAG\b|(?i:assembl[ée]e g[ée]n[ée]rale|(convoque[rz]?|r[ée]uni[st]|fai[st] venir) (tout le monde|tous les (managers|p[ôo]les)|toute l.[ée]quipe))")
+CLOSING = re.compile(r"(?i)^\W*(on |je )?(cl[oô]ture|cl[oô]s|termine|l[èe]ve)[rz]? (la )?(r[ée]union|s[ée]ance)|^\W*(r[ée]union|s[ée]ance) (termin[ée]e|close|lev[ée]e)")
+
+def choose(m):
+    """AG : tous les managers. Sinon le CEO ne convoque que les pôles utiles au sujet."""
+    if GENERAL.search(m["reason"]):
+        m["managers"], m["pourquoi"] = list(MANAGERS), "Assemblée générale : tous les pôles."
+        return
+    m.update(selecting=True, speaker=CEO)
+    save(m)
+    try:
+        out = ask(CEO, m["id"] + "-convocation", "Tâche de convocation uniquement, aucune action. Sujet de la réunion : %s\nPôles : %s\n"
+                  "Convoque SEULEMENT les pôles indispensables à ce sujet (2 à 4, 6 au maximum). Réponds UNIQUEMENT en JSON : "
+                  '{"participants":["id"],"pourquoi":"une phrase simple"}'
+                  % (m["reason"], "; ".join("%s = %s" % (a, NAMES[a]) for a in MANAGERS)), 150, grace=20)
+        data = json.loads(re.search(r"\{.*\}", out, re.S).group(0))
+        chosen = [a for a in MANAGERS if a in data.get("participants", [])][:6]
+        if not chosen:
+            raise ValueError("aucun pôle reconnu")
+        m["managers"], m["pourquoi"] = chosen, str(data.get("pourquoi", ""))[:300]
+    except Exception as e:
+        # pas de repli sur « tout le monde » : les pôles nommés dans le sujet, sinon on le dit à {OWNER}
+        m["managers"] = [a for a in MANAGERS if NAMES[a].lower() in m["reason"].lower()]
+        m["pourquoi"] = "Choix automatique impossible (%s)." % str(e)[:80]
+    m.pop("selecting", None)
+    say(m, CEO, "Je convoque : %s. %s" % (", ".join(NAMES[a] for a in m["managers"]) or "personne", m["pourquoi"]))
 
 def round_table(m):
     """Tour de table sous maître du temps : temps limité par personne et au total, personne ne bloque les autres."""
@@ -144,22 +228,38 @@ def round_table(m):
     m.update(status="en cours", deadline=int((time.time() + BUDGET) * 1000), speak=SPEAK)
     save(m)
     heard, late = 0, False
-    for a in MANAGERS:
-        drain(m)
+    if "managers" not in m:
+        choose(m)
+        if not m["managers"]:
+            m.update(speaker="", status="à toi")
+            say(m, "système", "Précise les pôles voulus dans le sujet, ou écris « AG » pour convoquer tout le monde.")
+            return
+        m["deadline"] = int((time.time() + BUDGET) * 1000)
+    queue, direct = list(m["managers"]), []
+    while queue or direct or INBOX:
+        for target in drain(m):
+            if target not in direct:
+                direct.append(target)   # une question directe passe avant le tour normal
+        if not (queue or direct):
+            break
         left = m["deadline"] / 1000 - time.time()
         if HURRY.is_set() or left < 30:
             late = True
-            say(m, "système", "Maître du temps : on s'arrête là et on conclut. %d pôles sur %d ont parlé." % (heard, len(MANAGERS)))
+            say(m, "système", "Maître du temps : on s'arrête là et on conclut. %d pôles sur %d ont parlé." % (heard, len(m["managers"])))
             break
+        asked = bool(direct)
+        a = direct.pop(0) if asked else queue.pop(0)
+        role = ("{OWNER} vient de s'adresser directement à toi (%s) : réponds d'abord à sa question." % NAMES[a] if asked
+                else "Tu es le manager du pôle %s." % NAMES[a])
         m["speaker"], m["since"] = a, int(time.time() * 1000)
         save(m)
         try:
             limit = int(min(SPEAK, left))
-            out = ask(a, m["id"], "%s\nPlan stratégique : %s\nÉchanges jusqu'ici :\n%s\n\nTu es le manager du pôle %s. "
+            out = ask(a, m["id"], "%s\nPlan stratégique : %s\nÉchanges jusqu'ici :\n%s\n\n%s "
                       "Le maître du temps te donne un tour court : n'utilise aucun outil, ne redis pas ce qui a été dit, fais avancer vers une décision. "
                       "Première ligne exactement « À : <nom> » : de préférence le pôle dont tu complètes ou contestes l'idée, {OWNER} seulement pour une décision. Puis 60 mots maximum. "
                       "Dernière ligne exactement « IDÉE : <ta proposition en 12 mots maximum> »."
-                      % (RULES, PLAN, transcript(m), NAMES[a]), limit, grace=20)
+                      % (RULES, PLAN, transcript(m), role), limit, grace=20)
             say(m, a, out[:900])
             heard += 1
         except subprocess.TimeoutExpired:
@@ -194,6 +294,8 @@ def conclude(m):
 
 def distribute(m):
     for x in m["missions"]:
+        if x.get("direct"):
+            continue   # demande directe : déjà traitée et transmise au responsable
         x["etat"], m["speaker"] = "en cours", x["agent"]
         save(m)
         try:
@@ -228,7 +330,7 @@ def status_of(agent):
         return "état indisponible"
     return "\n".join(out) or "aucune mission programmée"
 
-def ask_one(m, a, act=False):
+def ask_one(m, a, act=False, req=None):
     m["status"], m["speaker"] = "en cours", a
     save(m)
     compact(m)
@@ -242,10 +344,16 @@ def ask_one(m, a, act=False):
             head, tail = RULES, "Réponds à son dernier message et dis ce que tu décides, 8 lignes maximum (hors schéma ou tableau)."
         head += ("\nÉtat de tes missions programmées (le tableau de bord t'affiche « bloqué » si le dernier résultat est une erreur) :\n"
                  + status_of(a) + "\nExplique simplement, sans jargon.")
-        say(m, a, ask(a, m["id"], "%s\nPlan stratégique : %s\nÉchanges :\n%s\n\n{OWNER} s'adresse à toi seul (%s). %s"
-                      % (head, PLAN, transcript(m), NAMES[a], tail), 900 if act else 600))
+        b = boss_of(a)
+        who = ("{OWNER}, le dirigeant, s'adresse directement à toi (%s). Il peut interrompre et demander ce qu'il veut. "
+               "Ton responsable direct (%s) est prévenu automatiquement ; dis-lui dans ta réponse ce que tu fais pour cette demande."
+               % (label(a), label(b)) if b else "{OWNER} s'adresse à toi seul (%s)." % label(a))
+        answer = ask(a, m["id"], "%s\nPlan stratégique : %s\nÉchanges :\n%s\n\n%s %s" % (head, PLAN, transcript(m), who, tail), 900 if act else 600)
+        say(m, a, answer)
+        if b and req:
+            notify_boss(m, a, req, answer)
     except Exception as e:
-        say(m, "système", "%s n'a pas pu répondre : %s" % (NAMES[a], str(e)[:200]))
+        say(m, "système", "%s n'a pas pu répondre : %s" % (label(a), str(e)[:200]))
     m["speaker"], m["status"] = "", "à toi"
     save(m)
 
@@ -274,23 +382,25 @@ def action(data):
         if kind == "hurry":
             HURRY.set()
         elif text:
-            INBOX.append(text)
+            INBOX.append((text, data.get("agent") if data.get("agent") in NAMES else None))
         return
     with lock:
         m = latest()
-        if kind == "ask" and text and data.get("agent") in NAMES and (not m or m["status"] == "terminée"):
+        if kind == "ask" and text and known(data.get("agent")) and (not m or m["status"] == "terminée"):
             mid = "r-" + time.strftime("%Y%m%d-%H%M%S")
             m = {"id": mid, "reason": text, "origin": "Owner", "status": "à toi", "speaker": "", "private": True,
                  "started": int(time.time() * 1000), "messages": [], "missions": []}
             activate(None)
         if not m or m["status"] in BUSY:
             raise ValueError("Attends que les agents aient fini de parler.")
-        if kind == "ask" and text and data.get("agent") in NAMES and m["status"] in ("à toi", "à valider"):
+        if kind == "ask" and text and known(data.get("agent")) and m["status"] in ("à toi", "à valider"):
             who = data["agent"]
-            say(m, "Owner", "@%s %s" % (NAMES[who], text))
+            say(m, "Owner", "@%s %s" % (label(who), text))
+            if "managers" in m and who in MANAGERS and who not in m["managers"]:
+                m["managers"].append(who)
             m["status"] = "en cours"
             save(m)
-            threading.Thread(target=ask_one, args=(m, who, data.get("act") is True), daemon=True).start()
+            threading.Thread(target=ask_one, args=(m, who, data.get("act") is True, text), daemon=True).start()
             return
         if kind == "edit" and text and isinstance(data.get("index"), int) and 0 <= data["index"] < len(m["messages"]):
             msg = m["messages"][data["index"]]
@@ -310,8 +420,16 @@ def action(data):
                 save(m)
                 threading.Thread(target=ask_one, args=(m, last), daemon=True).start()
                 return
+        if kind == "reply" and CLOSING.search(text) and m["status"] in ("à toi", "à valider"):
+            say(m, "Owner", text)
+            m.update(status="terminée", speaker="")
+            return save(m)
         if kind == "reply" and text and m["status"] in ("à toi", "à valider"):
             say(m, "Owner", text)
+            if "managers" in m:   # un pôle nommé dans ta réponse rejoint la table
+                m["managers"] += [a for a in MANAGERS if a not in m["managers"] and NAMES[a].lower() in text.lower()]
+                if EVERYONE.search(text) or not m["managers"]:
+                    m["managers"] = list(MANAGERS)
             target = round_table
         elif kind == "conclude" and m["status"] == "à toi":
             target = conclude

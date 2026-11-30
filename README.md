@@ -39,6 +39,52 @@ Until now, that organisational discipline came with headcount. Here it is **brou
 
 <p align="center"><img src="https://flagcdn.com/w40/fr.png" alt="Français" title="Français" width="28"> &nbsp; <img src="https://flagcdn.com/w40/us.png" alt="English" title="English" width="28"> &nbsp; <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="28"> &nbsp; <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="28"> &nbsp; <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="28"> &nbsp; <img src="https://flagcdn.com/w40/sa.png" alt="العربية" title="العربية" width="28"> &nbsp; <img src="https://flagcdn.com/w40/ru.png" alt="Русский" title="Русский" width="28"> &nbsp; <img src="https://flagcdn.com/w40/de.png" alt="Deutsch" title="Deutsch" width="28"> &nbsp; <img src="https://flagcdn.com/w40/it.png" alt="Italiano" title="Italiano" width="28"><br><sub>Onboarding and tutorial in 9 languages</sub></p>
 
+## What's new: your agency now runs like a real company
+
+**Updated November 30, 2026.** The agency got a management layer: a real chain of command, feedback, one-click control and numbers you can steer with.
+
+### Talk to anyone, like a CEO would
+
+Open the office, pick a department, then any agent, and press **Talk to**. A fresh one-to-one conversation opens on the right, already addressed to that agent. The agent knows the boss is asking. Its direct manager is notified automatically, and your request is added to that manager's tasks (`DEMANDES-DIRECTES.md`).
+
+<img src="docs/talk-window.png" alt="Talk to any agent from the office; the conversation opens on the right" width="100%">
+
+### A chain of command, and feedback that makes agents better
+
+The CEO sets general missions and gives them to managers only. Managers orchestrate their experts: they split the work, give each task to the right specialist, and carry out the allowed external action themselves. After each task, the manager writes feedback in the agent's `FEEDBACK.md` and improves the team's `PROCESS.md`. The CEO does the same for managers. Agents created by the setup wizard or by hiring get these rules automatically.
+
+### Agent profiles, editable, with a personal org chart
+
+Click an agent in **Staff** to open its profile: N+1, N+2 and colleagues, role, expertise, expected deliverable, special instructions, model, real activity and the feedback it received. Saving writes straight into the agent's OpenClaw instructions (a copy of the previous version is kept).
+
+<img src="docs/profile-window.png" alt="Agent profile with a personal org chart" width="100%">
+
+<img src="docs/staff-window.png" alt="Staff grouped by department" width="100%">
+
+### Automations, one click to turn on or off
+
+Toggle switches, readable schedules (“Every day at 09:30”, “Fridays at 17:00”), filters for active, paused and failing tasks. A built-in guardian re-links automations that break after an account sign-in, every 10 minutes.
+
+<img src="docs/automations-window.png" alt="Automations with toggle switches and readable schedules" width="100%">
+
+### Statistics: who works, who spends, which tools
+
+Active time and tokens per day, rankings by department or by agent, the models each agent really uses: the data you need to choose the right model for each job.
+
+<img src="docs/stats-window.png" alt="Work time and tokens per day, rankings by department" width="100%">
+
+Every extension, app and tool your agents use, as icons. Click one to see what it does, who uses it and how often. Requests for new plugins or access are collected too.
+
+<img src="docs/extensions-window.png" alt="Extensions and tools as icons, with details on click" width="100%">
+
+### Also new
+
+- **Meetings:** the CEO calls only the departments that matter (everyone for a general meeting), you can click a manager or use `@` to speak to them live, and saying “we close the meeting” ends it.
+- **Voice mode:** choose who you talk to (CEO or any manager), see their avatar, and mute the microphone.
+- **History:** right-click a conversation to rename, archive, move or delete it.
+
+<sub>All screenshots come from a fictional demo agency (“Nova Labs”). No real data.</sub>
+
 ## Three questions. One AI-run agency.
 
 1. **What is your company called?**

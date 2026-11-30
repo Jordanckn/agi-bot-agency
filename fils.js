@@ -13,8 +13,11 @@ function group(c){if(mode.value==="folder")return(data.folders.find(f=>f.id===c.
  if(mode.value==="year")return String(d.getFullYear());if(mode.value==="month")return f({month:"long",year:"numeric"});
  if(mode.value==="week"){d.setDate(d.getDate()-(d.getDay()+6)%7);return"Semaine du "+f({day:"numeric",month:"long"})}
  return n<=0?"Aujourd'hui":n===1?"Hier":n<=7?"7 derniers jours":n<=30?"30 derniers jours":f({month:"long",year:"numeric"})}
-function row(c){const line=make("div","frow"+(open===c.id?" on":"")),b=make("button","ftitle",c.title),more=make("button","fmore","⋯");b.title=c.title+" · "+c.type;b.onclick=()=>read(c);
- more.setAttribute("aria-label","Options de « "+c.title+" »");more.onclick=e=>{e.stopPropagation();options(c,more)};line.append(b,more);return line}
+function row(c){const line=make("div","frow"+(open===c.id?" on":"")),b=make("button","ftitle",c.title),more=make("button","fmore","⋯");b.title=c.title+" · "+c.type;b.onclick=e=>{if(!e.ctrlKey)read(c)};
+ more.setAttribute("aria-label","Options de « "+c.title+" »");more.onclick=e=>{e.stopPropagation();options(c,more)};line.append(b,more);
+ // clic droit (ou Ctrl+clic) sur la ligne : le même menu, à l'endroit du curseur
+ line.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();options(c,{getBoundingClientRect:()=>({left:Math.min(e.clientX,innerWidth-220),bottom:e.clientY})})};
+ return line}
 function draw(){list.replaceChildren();if(note)list.append(make("p","fnote",note));
  const q=search.value.trim().toLowerCase(),match=data.items.filter(c=>c.title.toLowerCase().includes(q)),live=match.filter(c=>!c.archived),old=match.filter(c=>c.archived),groups=new Map();
  for(const c of live){const g=group(c);groups.set(g,[...(groups.get(g)||[]),c])}
@@ -38,7 +41,7 @@ async function load(){if(!document.body.classList.contains("fullchat")){menu.hid
  open=D&&D.meeting.current?D.meeting.current.id:null;
  try{const j=await(await fetch("/fils",{cache:"no-store"})).json(),s=JSON.stringify(j)+open;if(s!==sig){sig=s;data=j;draw()}}catch(_){}}
 add.onclick=e=>{e.stopPropagation();menu.replaceChildren();const i=make("input"),ok=make("button","","Créer le dossier");i.placeholder="Nom du dossier";const go=()=>{if(i.value.trim()){menu.hidden=true;mode.value="folder";post({kind:"folder-new",text:i.value.trim()})}};ok.onclick=go;i.onkeydown=ev=>{if(ev.key==="Enter")go()};menu.append(i,ok);const r=add.getBoundingClientRect();menu.hidden=false;menu.style.left=r.left+"px";menu.style.top=r.bottom+4+"px";i.focus()};
-document.addEventListener("click",e=>{if(!menu.contains(e.target))menu.hidden=true});document.addEventListener("keydown",e=>{if(e.key==="Escape")menu.hidden=true});
+document.addEventListener("click",e=>{if(!e.ctrlKey&&!menu.contains(e.target))menu.hidden=true});document.addEventListener("keydown",e=>{if(e.key==="Escape")menu.hidden=true});
 mode.onchange=draw;search.oninput=draw;window.addEventListener("hashchange",load);setInterval(load,4000);load();
 // bascule immédiate, sans attendre le prochain rafraîchissement
 const css=make("style");css.textContent=`#past{display:none!important}

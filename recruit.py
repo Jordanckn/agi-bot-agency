@@ -62,7 +62,7 @@ def create(poles):
             entries[aid]["subagents"] = {"allowAgents": [aid] + allow}
         files[ws] = ("# %s — %s\n\nCompany: %s. Human owner: %s.\n\nMission: %s\n\n## Limits\n%s\n\n## Orders\n"
                      "Before any task, read %s if it exists and write the deliverable where it says.\n"
-                     % (role, name, conf["agency"], conf["owner"], mission, LIMITS, os.path.join(ws, "CONSIGNES.md")))
+                     % (role, name, conf["agency"], conf["owner"], mission, LIMITS, os.path.join(ws, "CONSIGNES.md"))) + config.ways("Manager" if role == "Manager" else "Agent")
 
     for p in poles:
         boss = "%s-%s" % (base, slug(p["nom"]))

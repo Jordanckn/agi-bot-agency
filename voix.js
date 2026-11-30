@@ -14,33 +14,54 @@ const css=make("style");css.textContent=`.siri{position:relative;display:block;w
 #voix{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;background:#05060bf2;color:#eef1f8;text-align:center}#voix[hidden]{display:none}
 #voix .orbe{background:none;border:0;padding:0;border-radius:50%;cursor:pointer;transition:transform .3s}#voix .siri{--s:210px}#voix[data-s=listen] .siri i{animation-duration:1.8s}#voix[data-s=speak] .siri i{animation-duration:1.1s}#voix[data-s=listen] .orbe,#voix[data-s=speak] .orbe{transform:scale(1.08)}#voix[data-s=think] .siri{filter:saturate(.5)}
 #voix .etat{font-size:20px}#voix .dit{max-width:640px;max-height:30vh;overflow:auto;color:#c9d0e0}#voix .fin{font:inherit;color:inherit;background:#1d2230;border:1px solid #333b4f;border-radius:20px;padding:8px 20px;cursor:pointer}
+#voix .qui{position:absolute;left:24px;top:24px;display:flex;align-items:center;gap:12px;text-align:left}#voix .qui svg.av{width:56px;height:56px}#voix .qui b{display:block;font-size:18px}#voix .qui small{color:#9aa4b8}
+#voix .chg{font:inherit;font-size:12px;color:#8fb8ff;background:none;border:0;padding:0;cursor:pointer}
+#voix .liste{position:absolute;left:24px;top:96px;display:grid;grid-template-columns:repeat(3,auto);gap:6px;background:#141824;border:1px solid #333b4f;border-radius:14px;padding:10px;z-index:2}#voix .liste[hidden]{display:none}
+#voix .liste button{display:flex;align-items:center;gap:8px;font:inherit;font-size:13px;color:inherit;background:none;border:0;border-radius:9px;padding:5px 10px 5px 5px;cursor:pointer;text-align:left}#voix .liste button:hover,#voix .liste button[aria-checked=true]{background:#2a3350}#voix .liste svg.av{width:28px;height:28px}
+#voix .bas{display:flex;gap:12px;align-items:center}#voix .micro{width:52px;height:52px;border-radius:50%;border:1px solid #333b4f;background:#1d2230;color:#eef1f8;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}#voix .micro svg{width:24px;height:24px}#voix .micro[aria-pressed=true]{background:#b4232c;border-color:#ff6b6b}
+#voix[data-muet] .siri{filter:grayscale(.85) brightness(.7)}
 @media(prefers-reduced-motion:reduce){.siri i{animation:none}}`;document.head.append(css);
-const button=make("button","iorb");button.type="button";button.title="Parler en direct avec le CEO";button.setAttribute("aria-label",button.title);button.append(sphere());
+const button=make("button","iorb");button.type="button";button.title="Parler en direct";button.setAttribute("aria-label",button.title);button.append(sphere());
 const slot=document.getElementById("send");if(slot)slot.before(button);
-const root=make("div");root.id="voix";root.hidden=true;root.setAttribute("role","dialog");root.setAttribute("aria-label","Conversation vocale avec le CEO");
+const root=make("div");root.id="voix";root.hidden=true;root.setAttribute("role","dialog");root.setAttribute("aria-label","Conversation vocale");
 const orb=make("button","orbe");orb.setAttribute("aria-label","Parler");orb.append(sphere());const status=make("div","etat"),said=make("div","dit"),stop=make("button","fin","Terminer");
-root.append(orb,status,said,stop,make("small","dim","Tout est écrit dans la conversation. La reconnaissance vocale de Chrome envoie ta voix à Google."));document.body.append(root);
+const qui=make("div","qui"),liste=make("div","liste"),bas=make("div","bas"),mic=make("button","micro");liste.hidden=true;liste.setAttribute("role","radiogroup");liste.setAttribute("aria-label","Avec qui parler");
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+ MUET='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 9.3V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5 2.2M5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18"/></svg>';
+mic.type="button";bas.append(mic,stop);
+let to=localStorage.getItem("voix-avec")||CEO,muted=false;
+const nom=id=>(typeof NAMES!=="undefined"&&NAMES[id])||id;
+const pic=id=>typeof avatar==="function"?avatar(id):make("span");
+const choix=()=>{const m=typeof D!=="undefined"&&D&&D.agents&&Object.keys(D.agents);const l=(m&&m.length?m:[CEO]).filter(x=>x!==PERSO);return l.includes(CEO)?l:[CEO,...l]};
+function drawQui(){const t=make("div");t.append(make("b","",nom(to)),make("small","",to===CEO?"Directeur général":"Manager du pôle"),make("br"));
+ const c=make("button","chg","Changer d'interlocuteur");c.type="button";c.onclick=()=>{liste.hidden=!liste.hidden;if(!liste.hidden)drawListe()};t.append(c);qui.replaceChildren(pic(to),t);
+ button.title="Parler en direct avec "+(to===CEO?"le CEO":nom(to));root.setAttribute("aria-label","Conversation vocale avec "+nom(to))}
+function drawListe(){liste.replaceChildren(...choix().map(id=>{const b=make("button");b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-checked",id===to);b.append(pic(id),make("span","",nom(id)));
+ b.onclick=()=>{liste.hidden=true;if(id===to)return;to=id;localStorage.setItem("voix-avec",id);turn++;speechSynthesis.cancel();drawQui();if(on&&!muted)listen();else if(on)state("idle","Micro coupé. "+nom(to)+" t'écoutera dès que tu le réactives.","")};return b}))}
+function drawMic(){mic.innerHTML=muted?MUET:MIC;mic.setAttribute("aria-pressed",muted);mic.title=muted?"Réactiver le micro":"Couper le micro";mic.setAttribute("aria-label",mic.title);if(muted)root.dataset.muet="";else delete root.dataset.muet}
+mic.onclick=()=>{muted=!muted;drawMic();if(muted){if(rec){const r=rec;rec=null;r.abort()}if(root.dataset.s==="listen"||root.dataset.s==="idle")state("idle","Micro coupé.","")}else if(root.dataset.s!=="think"&&root.dataset.s!=="speak")listen()};
+root.append(qui,liste,orb,status,said,bas,make("small","dim","Tout est écrit dans la conversation. La reconnaissance vocale de Chrome envoie ta voix à Google."));document.body.append(root);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false,turn=0;
 const state=(s,t,c)=>{root.dataset.s=s;status.textContent=t;if(c!=null)said.textContent=c};
 const api=async()=>(await fetch("/api",{cache:"no-store"})).json();
 const show_=d=>{D.meeting=d.meeting;renderMeeting(D)};
-function listen(){if(!on)return;speechSynthesis.cancel();if(!SR)return state("idle","La reconnaissance vocale demande Chrome ou Safari.","");
+function listen(){if(!on)return;if(muted)return state("idle","Micro coupé. Touche le micro pour reparler.");speechSynthesis.cancel();if(!SR)return state("idle","La reconnaissance vocale demande Chrome ou Safari.","");
  let heard="";const r=rec=new SR();r.lang="fr-FR";r.interimResults=true;
  r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join("");said.textContent=heard};
  r.onerror=e=>{if(e.error==="not-allowed"){heard="";state("idle","Autorise le micro dans le navigateur.")}};
  r.onend=()=>{if(!on||rec!==r)return;rec=null;if(heard.trim())send(heard.trim());else if(root.dataset.s==="listen")state("idle","Je n'ai rien entendu. Touche la sphère.")};
  state("listen","Je t'écoute…","");try{r.start()}catch(_){state("idle","Micro indisponible.")}}
-async function send(text){const mine=++turn;state("think","Le CEO réfléchit…",text);
- try{const r=await fetch("/meeting",{method:"POST",headers:{"Content-Type":"application/json","X-QG":"1"},body:JSON.stringify({kind:"ask",agent:CEO,text})});if(!r.ok)throw new Error((await r.json()).error);
+async function send(text){const mine=++turn;const avec=to;state("think",nom(avec)+" réfléchit…",text);
+ try{const r=await fetch("/meeting",{method:"POST",headers:{"Content-Type":"application/json","X-QG":"1"},body:JSON.stringify({kind:"ask",agent:avec,text})});if(!r.ok)throw new Error((await r.json()).error);
   while(on&&turn===mine){const d=await api(),m=d.meeting.current;show_(d);
    if(m&&m.status!=="en cours"){const last=m.messages[m.messages.length-1];if(last.who!=="Owner")return speak(last)}
    await new Promise(f=>setTimeout(f,2000))}
  }catch(e){state("idle",e instanceof TypeError?"Le serveur du QG ne répond pas.":e.message)}}
 function speak(m){if(!on)return;const text=m.text.replace(/^\s*(À|IDÉE)\s*:.*$/gm,"").replace(/[*#`|_>]/g," ").trim(),u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";
- u.onend=()=>{if(on&&root.dataset.s==="speak")listen()};state("speak",m.who==="système"?"Un problème est survenu":"Le CEO répond",text);speechSynthesis.speak(u)}
-function open(){if(typeof show==="function")show("meet");on=true;root.hidden=false;listen()}
+ u.onend=()=>{if(on&&root.dataset.s==="speak")listen()};state("speak",m.who==="système"?"Un problème est survenu":nom(m.who)+" répond",text);speechSynthesis.speak(u)}
+function open(who){if(typeof show==="function")show("meet");if(typeof who==="string")to=who;if(!choix().includes(to))to=CEO;on=true;muted=false;root.hidden=false;liste.hidden=true;drawQui();drawMic();listen()}
 function close(){on=false;turn++;if(rec)rec.abort();rec=null;speechSynthesis.cancel();root.hidden=true;api().then(show_).catch(()=>{})}
-button.onclick=open;stop.onclick=close;orb.onclick=()=>{const s=root.dataset.s;if(s==="listen"&&rec)rec.stop();else if(s!=="think")listen()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&on)close()});
+button.onclick=open;stop.onclick=close;orb.onclick=()=>{const s=root.dataset.s;if(muted){muted=false;drawMic()}if(s==="listen"&&rec)rec.stop();else if(s!=="think")listen()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&on){if(!liste.hidden)liste.hidden=true;else close()}});drawQui();
 window.openVoice=open;
 })();
