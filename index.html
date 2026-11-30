@@ -738,7 +738,8 @@ document.querySelectorAll("section[data-v=tour],section[data-v=bureau],section[d
 (function(){
  const sky=document.getElementById("sky"),NSs="http://www.w3.org/2000/svg",city=document.createElementNS(NSs,"svg");
  city.id="city";city.setAttribute("viewBox","0 -50 1200 414");city.setAttribute("preserveAspectRatio","xMidYMax slice");city.setAttribute("aria-hidden","true");
- const hs=[210,300,160,250,340,190,120,150,110,170,140,200,330,180,270,150,230,310,170,260];
+ // la tour de l'agence reste la plus haute : les immeubles voisins sont ramenés à 60 % de leur hauteur
+ const hs=[210,300,160,250,340,190,120,150,110,170,140,200,330,180,270,150,230,310,170,260].map(h=>Math.round(h*.6));
  const P=(d,cls)=>sv(city,"path",{d,class:cls}),R=(x,y,w,hh,cls)=>sv(city,"rect",{x,y,width:w,height:hh,class:cls});
  hs.forEach((hh,i)=>{const x=i*60+2,w=54,y=364-hh,m=x+w/2;if(x+w>450&&x<750)return;
   R(x,y,w,364-y,"b");R(x+w-14,y,14,364-y,"shade");
@@ -753,6 +754,50 @@ document.querySelectorAll("section[data-v=tour],section[data-v=bureau],section[d
   for(let row=0;row<Math.floor((hh-40)/22);row++)for(let c=0;c<3;c++)R(x+8+c*15,y+10+row*22,8,11,"w"+((i*5+row*3+c*7)%6<2?" on":""));
   // rez-de-chaussée : socle, porte et vitrines
   R(x-2,340,w+4,24,"base");R(m-6,346,12,18,"door");for(const vx of[x+4,x+w-15])R(vx,347,11,10,"w on")});
+ // boutiques au rez-de-chaussée et enseignes d'entreprises en haut des tours (marques fictives)
+ {const T=(g,x,y,txt,size,fill,extra)=>{const t=sv(g,"text",{x,y,"text-anchor":"middle","font-size":size,"font-weight":700,fill,"font-family":"system-ui,Helvetica,Arial",...(extra||{})});t.textContent=txt;return t};
+  const shop=(i,face,band,draw)=>{const X=i*60+2,Y=304,W=54,g=sv(city,"g",{class:"shop"});
+   sv(g,"rect",{x:X,y:Y-6,width:W,height:66,fill:face,stroke:"#0f172a","stroke-width":.4});sv(g,"rect",{x:X+1,y:Y-3,width:W-2,height:6,fill:band});
+   sv(g,"rect",{x:X+3,y:Y+5,width:W-6,height:51,fill:"#fef9ec",stroke:"#475569","stroke-width":.5,opacity:.95});draw(g,X,Y,W);
+   sv(g,"path",{d:`M${X+4} ${Y+6}L${X+15} ${Y+6}L${X+4} ${Y+24}Z`,fill:"#fff",opacity:.35})};
+  const bolt=(g,c,y,col)=>sv(g,"path",{d:`M${c+.6} ${y-3}L${c-2} ${y+.6}H${c}L${c-.6} ${y+3}L${c+2} ${y-.6}H${c}Z`,fill:col});
+  // café : façade verte, comptoir et tasses
+  shop(3,"#1e3932","#2f7d5b",(g,X,Y,W)=>{const c=X+W/2;T(g,c,Y+1.6,"CAFÉ",4,"#fff",{"letter-spacing":1.4});
+   sv(g,"rect",{x:X+3,y:Y+40,width:W-6,height:16,fill:"#6b4423"});sv(g,"rect",{x:X+3,y:Y+39,width:W-6,height:2,fill:"#3e2716"});
+   for(const k of[0,1,2,3])sv(g,"path",{d:`M${X+12+k*9} ${Y+33}h4l-.6 6h-2.8z`,fill:"#fff",stroke:"#2f7d5b","stroke-width":.5});T(g,c,Y+20,"COFFEE",3.6,"#2f7d5b")});
+  // boutique tech : verre, tables et appareils
+  shop(5,"#e5e7eb","#f8fafc",(g,X,Y,W)=>{const c=X+W/2;sv(g,"rect",{x:c-2.2,y:Y-2.6,width:4.4,height:5.2,rx:1.4,fill:"#111827"});
+   for(const tx of[X+8,X+31]){sv(g,"rect",{x:tx,y:Y+42,width:15,height:2,fill:"#c8a97e"});sv(g,"rect",{x:tx+6.5,y:Y+44,width:2,height:12,fill:"#9ca3af"});sv(g,"rect",{x:tx+2,y:Y+38.6,width:5,height:3.4,rx:.6,fill:"#111827"});sv(g,"rect",{x:tx+9,y:Y+39.4,width:3,height:2.6,rx:.4,fill:"#6b7280"})}});
+  // maison de couture : façade noire, monogramme, sac
+  shop(16,"#0b0b0b","#0b0b0b",(g,X,Y,W)=>{const c=X+W/2;T(g,c,Y+1.6,"MAISON",3.8,"#fff",{"letter-spacing":1.2});T(g,c,Y+22,"M",9,"#111",{"font-family":"Didot,Georgia,serif","font-weight":400});
+   sv(g,"rect",{x:c-7,y:Y+36,width:14,height:10,rx:1.5,fill:"#111827"});sv(g,"path",{d:`M${c-5} ${Y+36}q5-6 10 0`,stroke:"#c9a227",fill:"none","stroke-width":.8});sv(g,"rect",{x:X+3,y:Y+50,width:W-6,height:6,fill:"#e5e7eb"})});
+  // maroquinerie : façade brune, malle
+  shop(17,"#5c3d24","#3b2716",(g,X,Y,W)=>{const c=X+W/2;T(g,c,Y+1.6,"MALLETIER",3,"#f5e6c8",{"letter-spacing":.6});
+   sv(g,"rect",{x:c-9,y:Y+34,width:18,height:16,rx:1.2,fill:"#7a5232",stroke:"#3b2716","stroke-width":.6});for(const yy of[Y+38,Y+46])sv(g,"rect",{x:c-9,y:yy,width:18,height:1,fill:"#c9a227"})});
+  // haute couture : façade grise, robe sur mannequin
+  shop(1,"#d6d3d1","#f5f5f4",(g,X,Y,W)=>{const c=X+W/2;T(g,c,Y+2,"COUTURE",4,"#111827",{"letter-spacing":1.2,"font-family":"Didot,Georgia,serif","font-weight":400});
+   sv(g,"circle",{cx:c,cy:Y+17,r:2.2,fill:"#e5e7eb",stroke:"#6b7280","stroke-width":.4});sv(g,"path",{d:`M${c-3} ${Y+20}h6l-1 6 6 18h-16l6-18z`,fill:"#1f2937"});sv(g,"rect",{x:c-.4,y:Y+44,width:.8,height:8,fill:"#6b7280"});sv(g,"rect",{x:c-4,y:Y+52,width:8,height:1.2,fill:"#6b7280"})});
+  // showroom de véhicules électriques : pick-up anguleux sur podium
+  shop(2,"#f8fafc","#111827",(g,X,Y,W)=>{const c=X+W/2;bolt(g,c,Y,"#f8fafc");
+   sv(g,"rect",{x:X+3,y:Y+5,width:W-6,height:51,fill:"#eef2f7"});sv(g,"rect",{x:X+3,y:Y+44,width:W-6,height:12,fill:"#e2e8f0"});sv(g,"ellipse",{cx:c,cy:Y+50,rx:22,ry:3,fill:"#111827"});
+   const tx=X+5,ty=Y+30,k=.92,P=(x,y)=>`${tx+x*k} ${ty+y*k}`;
+   sv(g,"path",{d:`M${P(0,16)}V${ty+12*k}L${P(19,2)}L${P(47,9)}V${ty+16*k}Z`,fill:"#c9ced4",stroke:"#5b6470","stroke-width":.6});sv(g,"path",{d:`M${P(11,8.4)}L${P(19,3.6)}L${P(31,6.4)}L${P(31,9.4)}Z`,fill:"#1f2937"});
+   for(const wx of[10,38]){sv(g,"circle",{cx:tx+wx*k,cy:ty+16.8*k,r:3.8*k,fill:"#10162a"});sv(g,"circle",{cx:tx+wx*k,cy:ty+16.8*k,r:1.5*k,fill:"#9aa4b8"})}});
+  // showroom robotique : robot humanoïde sur socle, cordon
+  shop(15,"#f8fafc","#111827",(g,X,Y,W)=>{const c=X+W/2;bolt(g,c,Y,"#f8fafc");
+   sv(g,"rect",{x:X+3,y:Y+5,width:W-6,height:51,fill:"#eef2f7"});sv(g,"rect",{x:X+3,y:Y+44,width:W-6,height:12,fill:"#e2e8f0"});
+   sv(g,"ellipse",{cx:c,cy:Y+51,rx:9,ry:2.6,fill:"#111827"});for(const px of[X+8,X+46]){sv(g,"rect",{x:px-.5,y:Y+40,width:1,height:13,fill:"#111827"})}
+   sv(g,"path",{d:`M${X+8} ${Y+41}Q${c} ${Y+45} ${X+46} ${Y+41}`,fill:"none",stroke:"#111827","stroke-width":.7});
+   const k={stroke:"#111827","stroke-width":.35};sv(g,"path",{d:`M${c-3.4} ${Y+12}Q${c-3.6} ${Y+6.5} ${c} ${Y+6.3}Q${c+3.6} ${Y+6.5} ${c+3.4} ${Y+12}Q${c+3} ${Y+15} ${c} ${Y+15}Q${c-3} ${Y+15} ${c-3.4} ${Y+12}Z`,fill:"#0b0f17"});
+   sv(g,"path",{d:`M${c-6} ${Y+17}H${c+6}L${c+5} ${Y+25}H${c-5}Z`,fill:"#f8fafc",...k});sv(g,"rect",{x:c-4.6,y:Y+25,width:9.2,height:6,rx:1,fill:"#1f2937"});
+   for(const sd of[-1,1]){const ax=c+sd*7.3,lx=c+sd*2.6;sv(g,"rect",{x:ax-1.5,y:Y+17.4,width:3,height:12,rx:1.4,fill:"#f8fafc",...k});sv(g,"rect",{x:ax-1.1,y:Y+29.6,width:2.2,height:2.6,rx:.9,fill:"#111827"});
+    sv(g,"rect",{x:lx-1.8,y:Y+31,width:3.6,height:15,rx:1.4,fill:"#f8fafc",...k});sv(g,"rect",{x:lx-1.5,y:Y+37.4,width:3,height:2.2,rx:.9,fill:"#1f2937"});sv(g,"path",{d:`M${lx-1.8} ${Y+46}H${lx+1.8}L${lx+2.2} ${Y+48.6}H${lx-2}Z`,fill:"#111827"})}});
+  // enseignes d'entreprises (fictives) en haut des tours
+  const sign=(i,w,h,bg,draw)=>{const X=i*60+2,top=364-hs[i],g=sv(city,"g",{class:"sign"}),x=X+27-w/2,y=top+6;sv(g,"rect",{x,y,width:w,height:h,rx:1.5,fill:bg,stroke:"#0f172a","stroke-width":.4});draw(g,X+27,y+h/2)};
+  sign(4,46,12,"#fff",(g,c,m)=>{sv(g,"circle",{cx:c-15,cy:m,r:3.4,fill:"none",stroke:"#4285f4","stroke-width":1.6});T(g,c+3,m+2.6,"Quantum",7,"#1f2937")});
+  sign(19,48,12,"#111",(g,c,m)=>{sv(g,"path",{d:`M${c-21} ${m}q4-5 9 0q-5 5-9 0z`,fill:"#76b900"});T(g,c+4,m+2.6,"NEURON",7,"#fff",{"letter-spacing":.4})});
+  sign(14,44,11,"#000",(g,c,m)=>T(g,c,m+2.8,"cowork",8,"#fff",{"font-weight":800}));
+  sign(18,44,12,"#fff",(g,c,m)=>{T(g,c,m+1.6,"orbit",8,"#111",{"font-weight":800});sv(g,"path",{d:`M${c-11} ${m+3}q11 5 21 0`,stroke:"#ff9900",fill:"none","stroke-width":1.3,"stroke-linecap":"round"})})}
  const add=(cls,css,id)=>{const e=el("div",cls);if(id)e.id=id;Object.assign(e.style,css);sky.prepend(e)};
  sky.prepend(city);add("",{},"astre");
  for(let i=0;i<45;i++)add("star",{left:(i*37%100)+"%",top:(i*53%48)+"%",opacity:.35+(i%5)/8});
@@ -874,8 +919,16 @@ function openPole(id,i){OPEN=id;WHO=i===undefined?-2:i;show("pole");OPEN=id;rend
  const person=(coat)=>art(12,24,[["circle",{cx:6,cy:4,r:3.6,fill:"#f0c7a0",...ink}],["rect",{x:5,y:16,width:2.4,height:8,fill:"#10162a",class:"leg"}],["rect",{x:5,y:16,width:2.4,height:8,fill:"#232c45",class:"leg b"}],["rect",{x:2.5,y:8,width:7,height:10,rx:3,fill:coat,...ink}]]);
  const lights=[.27,.73].map((pos,k)=>{const d=el("div","light");d.append(art(10,40,[["rect",{x:4,y:22,width:2,height:18,fill:"#2a3040"}],["rect",{x:0,y:0,width:10,height:25,rx:3,fill:"#141a29",...ink}],["circle",{cx:5,cy:5,r:3,class:"l red"}],["circle",{cx:5,cy:12.5,r:3,class:"l orange"}],["circle",{cx:5,cy:20,r:3,class:"l green"}]]));street.append(d);return{d,pos,offset:k*8}});
  const colors=["#e04f4f","#4da3ff","#3ddc97","#a98bff","#eef2f8","#ffce2e"];
- const cars=Array.from({length:6},(_,i)=>{const d=el("div","car "+(i%2?"back":"go")),c=colors[i%6];d.append(car(c,c==="#ffce2e"));street.append(d);return{d,dir:i%2?-1:1,x:null,start:i/6,v:55+(i*13)%30}});
+ const truck=()=>art(50,22,[["path",{d:"M49 15V12L29 3L1 9V15Z",fill:"#c9ced4",stroke:"#5b6470","stroke-width":1}],["path",{d:"M37 8.6L29 4.4L17 6.9L17 9.6Z",fill:"#1f2937"}],
+  ["path",{d:"M49 12L29 3",stroke:"#f8fafc","stroke-width":.8,fill:"none"}],["rect",{x:45,y:11.2,width:4,height:1.2,fill:"#f8fafc"}],["rect",{x:1,y:9.6,width:3,height:1.4,fill:"#ef4444"}],
+  ["circle",{cx:39,cy:16.5,r:4,fill:"#10162a"}],["circle",{cx:11,cy:16.5,r:4,fill:"#10162a"}],["circle",{cx:39,cy:16.5,r:1.6,fill:"#9aa4b8"}],["circle",{cx:11,cy:16.5,r:1.6,fill:"#9aa4b8"}]]);
+ const robot=()=>art(16,34,[["path",{d:"M7.6 21.2L7.4 31.4",class:"leg b",stroke:"#d1d5db","stroke-width":2.5,"stroke-linecap":"round",fill:"none"}],
+  ["path",{d:"M4.8 4Q4.8 0 8.4 0Q12 0 12 4.2Q12 8 8.4 8Q4.8 8 4.8 4Z",fill:"#0b0f17"}],["path",{d:"M5.2 9.6H11Q12.4 10.2 11.8 13.4L11 18.6H5.8L4.6 13Q4.4 10 5.2 9.6Z",fill:"#f8fafc",stroke:"#cbd5e1","stroke-width":.5}],
+  ["rect",{x:5.6,y:18.4,width:5.8,height:3.2,rx:1.2,fill:"#111827"}],["path",{d:"M8.8 21.2L9.2 31.4",class:"leg",stroke:"#f8fafc","stroke-width":2.7,"stroke-linecap":"round",fill:"none"}],["circle",{cx:9.2,cy:26.6,r:1.2,fill:"#111827"}],
+  ["path",{d:"M8.2 33H12.2",stroke:"#111827","stroke-width":1.9,"stroke-linecap":"round"}],["path",{d:"M8.8 11L10.6 20",stroke:"#f8fafc","stroke-width":1.9,"stroke-linecap":"round",fill:"none"}],["circle",{cx:10.7,cy:20.8,r:1,fill:"#111827"}]]);
+ const cars=Array.from({length:7},(_,i)=>{const d=el("div","car "+(i%2?"back":"go")),c=colors[i%6];d.append(i===2||i===5?truck():car(c,c==="#ffce2e"));street.append(d);return{d,dir:i%2?-1:1,x:null,start:i/7,v:55+(i*13)%30}});
  const people=Array.from({length:9},(_,i)=>{const d=el("div","walker");d.append(person(colors[(i*5+1)%6]));d.style.bottom=(31+(i%3)*2)+"px";street.append(d);return{d,dir:i%2?-1:1,x:null,start:(i*.113+.04)%1,v:14+(i*7)%13}});
+ for(const[st,dir,v]of[[.3,1,11],[.72,-1,9]]){const d=el("div","walker robot");d.append(robot());d.style.bottom="31px";street.append(d);people.push({d,dir,x:null,start:st,v})} // robots humanoïdes parmi les passants
  let last=performance.now();
  function frame(){const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const W=sky.clientWidth;if(!W||document.hidden)return;
   // cycle de 16 s : vert 8, orange 2, rouge 6

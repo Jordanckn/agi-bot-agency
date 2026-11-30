@@ -131,7 +131,7 @@ A clickable org chart, department pages, scheduled tasks, results and errors.
 
 ## And it's fun
 
-Day and night, a living street, a park, a rooftop hero, fireworks when you celebrate a win, and your logo on top of the tower.
+Day and night, a living street with shops, showrooms, angular pickups and humanoid robots strolling among passers-by, company signs on the rooftops, a park, a rooftop hero, fireworks when you celebrate a win, and your logo on top of the tallest tower in town.
 
 ## Your agency by night
 
