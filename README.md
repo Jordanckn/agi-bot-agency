@@ -39,7 +39,27 @@ Until now, that organisational discipline came with headcount. Here it is **brou
 
 <p align="center"><img src="https://flagcdn.com/w40/fr.png" alt="Français" title="Français" width="28"> &nbsp; <img src="https://flagcdn.com/w40/us.png" alt="English" title="English" width="28"> &nbsp; <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="28"> &nbsp; <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="28"> &nbsp; <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="28"> &nbsp; <img src="https://flagcdn.com/w40/sa.png" alt="العربية" title="العربية" width="28"> &nbsp; <img src="https://flagcdn.com/w40/ru.png" alt="Русский" title="Русский" width="28"> &nbsp; <img src="https://flagcdn.com/w40/de.png" alt="Deutsch" title="Deutsch" width="28"> &nbsp; <img src="https://flagcdn.com/w40/it.png" alt="Italiano" title="Italiano" width="28"><br><sub>Onboarding and tutorial in 9 languages</sub></p>
 
-## What's new: your agency now runs like a real company
+## 🆕 What's new — December 3, 2026
+
+Your agency now **debates, decides, hires and fixes itself**.
+
+| New | What you get |
+|---|---|
+| 🧑‍💼 **Human Resources** | See who works, who is rarely used and who is struggling. Suggestions from real activity. Talk to your CEO about hiring only, then confirm: agents are added or removed in one click (removal is reversible, folders are kept). |
+| 🏛️ **Real committee meetings** | Objective, agenda, expert positions, open debate, options with a recommendation. **You decide.** Each decision becomes an action plan (who, what, when, indicator) and a written report. |
+| 📞 **Live asides** | In any conversation, a manager can consult a team member, show you the question and the answer, report back, and suggest a larger meeting. |
+| 🎙️ **Join, leave, listen** | Send a manager out to fetch another, step in at any time, follow the transcript or listen with one voice per agent. |
+| 🤝 **One-to-one that stays private** | Nothing is escalated until you press **Validate the mission**; then the manager and CEO get the brief. |
+| 🐞 **IT desk** | Failures become tickets, handled by the IT agent of your choice, with optional email follow-up and a weekly report (needs the `gog` CLI). Stale browser locks are cleaned automatically. |
+| 📁 **Deliverables library** | Every video, image, audio file and document your agents produce, by department, as thumbnails or a list. |
+| 🧩 **Extensions** | MCP servers, accounts, browsers and plugins with their **observed** status, also shown on each agent profile. |
+| 📓 **Work journal** | Every conversation, automation and delegated task of an agent, readable from its profile; exchanges are copied to its OpenClaw main session. |
+| ⚙️ **Settings** | Agency name, meeting length, speaking time, periodic meetings, IT agent and report email. |
+| ✨ **Cleaner chat** | Bold text and headings rendered properly, clearer buttons, a sidebar that stays on every page. |
+
+> Setup notes: choose your IT agent and email options in **Settings**. Emails are off until you turn them on. Nothing is hired, removed, published or sent without your action.
+
+## Previously: your agency now runs like a real company
 
 **Updated November 30, 2026.** The agency got a management layer: a real chain of command, feedback, one-click control and numbers you can steer with.
 

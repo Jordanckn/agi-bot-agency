@@ -10,6 +10,7 @@ import fils
 import fiche
 import statistiques
 import gardien
+import journal, incidents, livrables, reglages, extensions, rh
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 HOME = config.HOME
@@ -191,6 +192,11 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(HERE, name), "rb") as f:
                 body = f.read()
             kind = "text/html; charset=utf-8" if name.endswith(".html") else "text/javascript; charset=utf-8"
+        elif self.path == "/rh.json":
+            try:
+                body, kind = json.dumps(rh.info()).encode(), "application/json"
+            except Exception as e:
+                body, kind = json.dumps({"error": clean(e)}).encode(), "application/json"
         elif self.path == "/recrutement/etat":
             body, kind = json.dumps(recruit.info()).encode(), "application/json"
         elif self.path == "/fils" or self.path.startswith("/fils?id="):
@@ -198,6 +204,32 @@ class Handler(BaseHTTPRequestHandler):
                 got = fils.listing() if self.path == "/fils" else fils.get(self.path[9:])
             except Exception:
                 return self.send_error(404)
+            body, kind = json.dumps(got).encode(), "application/json"
+        elif self.path.startswith("/media?i="):
+            return livrables.serve(self, self.path[9:])
+        elif self.path == "/livrables.json":
+            body, kind = json.dumps({"items": livrables.scan()}).encode(), "application/json"
+        elif self.path == "/reglages.json":
+            body, kind = json.dumps(reglages.get()).encode(), "application/json"
+        elif re.fullmatch(r"/extensions/agent\?id=[A-Za-z0-9_-]{1,80}", self.path):
+            body, kind = json.dumps(extensions.for_agent(self.path.split("=", 1)[1])).encode(), "application/json"
+        elif self.path in ("/extensions.json", "/extensions.json?refresh=1"):
+            body, kind = json.dumps(extensions.get(self.path.endswith("1"))).encode(), "application/json"
+        elif self.path.split("?")[0] in ("/livrables", "/parametres", "/extensions", "/page.css", "/incidents.js"):
+            name = self.path.split("?")[0][1:]
+            name = name if "." in name else name + ".html"
+            kind = {"css": "text/css", "js": "text/javascript", "html": "text/html"}[name.rsplit(".", 1)[1]] + "; charset=utf-8"
+            with open(os.path.join(HERE, name), "rb") as f:
+                body = f.read()
+        elif self.path == "/incidents":
+            body, kind = json.dumps(incidents.get()).encode(), "application/json"
+        elif self.path.startswith("/journal?"):
+            from urllib.parse import parse_qs
+            q = {k: x[0] for k, x in parse_qs(self.path.split("?", 1)[1]).items()}
+            try:
+                got = journal.session(q.get("id", ""), q["key"]) if "key" in q else journal.listing(q.get("id", ""))
+            except Exception as e:
+                got = {"error": clean(e)}
             body, kind = json.dumps(got).encode(), "application/json"
         elif self.path == "/api":
             try:
@@ -223,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Seule la page du QG peut agir : même origine et en-tête dédié (anti-CSRF).
         host = self.headers.get("Host")
-        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/fils", "/recrutement", "/automatisation", "/fiche", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
+        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/fils", "/recrutement", "/rh", "/automatisation", "/fiche", "/incident", "/reglages", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
                 or self.headers.get("Origin") != "http://" + host or self.headers.get("X-QG") != "1"):
             return self.send_error(403)
         try:
@@ -243,7 +275,14 @@ class Handler(BaseHTTPRequestHandler):
                 out = onboard.create(data.get("answers") or {}, data.get("plan") or {})
                 meetings.reload()
             elif config.load():
-                if self.path == "/fils":
+                if self.path == "/reglages":
+                    out = reglages.save(data)
+                elif self.path == "/rh":
+                    out = rh.action(data)
+                    meetings.reload()
+                elif self.path == "/incident":
+                    out = incidents.action(data)
+                elif self.path == "/fils":
                     out = fils.action(data)
                 elif self.path == "/automatisation":
                     out = toggle_job(data)
@@ -272,4 +311,9 @@ if __name__ == "__main__":
     threading.Thread(target=fils.titler, daemon=True).start()
     threading.Thread(target=gardien.run, daemon=True).start()
     threading.Thread(target=statistiques.run, daemon=True).start()
+    reglages.apply()
+    if config.load():
+        rh.roster()   # prépare la lecture de l'activité
+    threading.Thread(target=incidents.run, daemon=True).start()
+    threading.Thread(target=livrables.run, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

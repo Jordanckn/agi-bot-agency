@@ -54,7 +54,7 @@ function listen(){if(!on)return;if(muted)return state("idle","Micro coupé. Touc
 async function send(text){const mine=++turn;const avec=to;state("think",nom(avec)+" réfléchit…",text);
  try{const r=await fetch("/meeting",{method:"POST",headers:{"Content-Type":"application/json","X-QG":"1"},body:JSON.stringify({kind:"ask",agent:avec,text})});if(!r.ok)throw new Error((await r.json()).error);
   while(on&&turn===mine){const d=await api(),m=d.meeting.current;show_(d);
-   if(m&&m.status!=="en cours"){const last=m.messages[m.messages.length-1];if(last.who!=="Owner")return speak(last)}
+   if(m&&m.status!=="en cours"){const i=m.messages.map(x=>x.who).lastIndexOf("Owner"),after=m.messages.slice(i+1),last=after.filter(x=>x.who!=="système"||!/est informé|Mission validée/.test(x.text)).pop();if(last)return speak(last)}
    await new Promise(f=>setTimeout(f,2000))}
  }catch(e){state("idle",e instanceof TypeError?"Le serveur du QG ne répond pas.":e.message)}}
 function speak(m){if(!on)return;const text=m.text.replace(/^\s*(À|IDÉE)\s*:.*$/gm,"").replace(/[*#`|_>]/g," ").trim(),u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";

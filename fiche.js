@@ -32,6 +32,15 @@ const css=mk("style");css.textContent=`
 #fiche .orow{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start;margin:8px 0}#fiche .orow small{color:#9aa4b8;padding-top:7px}#fiche .ol{display:flex;flex-wrap:wrap;gap:6px}
 #fiche .oc{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px 4px 4px;border-radius:20px;border:1px solid #333b4f;background:#0f131c;color:inherit}#fiche button.oc:hover{border-color:#4b53bc}#fiche .oc.me{background:#4b53bc;border-color:#4b53bc;color:#fff}#fiche .oc svg.av{width:22px;height:22px}#fiche .bx p.dim{font-size:12px;color:#9aa4b8;margin:4px 0 0}
 #staff .fav{display:inline-flex;vertical-align:middle;margin-right:8px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}#staff .fav svg.av{width:28px;height:28px}#staff .fav:focus-visible{outline:2px solid #8fb8ff}
+#fiche .jf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#fiche .jf button{padding:4px 10px;font-size:12px;border-radius:20px}#fiche .jf button[aria-pressed=true]{background:#4b53bc;border-color:#4b53bc;color:#fff}
+#fiche .jl{list-style:none;padding:0;margin:0;max-height:260px;overflow:auto;border:1px solid #262d3d;border-radius:10px}
+#fiche .jl li{margin:0;border-bottom:1px solid #222838}#fiche .jl li:last-child{border-bottom:0}
+#fiche .jl button{width:100%;display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;text-align:left;border:0;border-radius:0;background:none;padding:8px 12px}#fiche .jl button:hover{background:#1d2333}
+#fiche .jt{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#9aa4b8}#fiche .jl b{font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fiche .jl small{color:#8b93a7;font-size:12px;white-space:nowrap}
+#fiche .jv{border:1px solid #262d3d;border-radius:10px;margin-top:10px;max-height:460px;overflow:auto;padding:10px 12px;background:#10141d}
+#fiche .jm{margin:8px 0;padding:8px 10px;border-radius:10px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:92%}
+#fiche .jm.user{background:#1f2540;margin-left:auto;border:1px solid #333b6a}#fiche .jm.assistant{background:#181d2a;border:1px solid #262d3d}
+#fiche .jm small{display:block;color:#8b93a7;font-size:11px;margin-bottom:4px}#fiche .jm i{display:block;color:#8b93a7;font-size:11px;margin-top:4px;font-style:normal}
 @media(max-width:700px){#fiche .fb{grid-template-columns:1fr}}`;document.head.append(css);
 const dlg=mk("dialog");dlg.id="fiche";dlg.setAttribute("aria-label","Fiche employé");document.body.append(dlg);
 const when=t=>t?new Date(t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"—";
@@ -54,7 +63,36 @@ function orgBox(f){const b=mk("div","bx w org");b.append(mk("h3",null,"Organigra
  if(f.org.pairs.length){const p=mk("div","mpeers");p.append(mk("small",null,"Au même niveau ("+f.org.pairs.length+")"));const l=mk("div","mrow flat");f.org.pairs.forEach(x=>l.append(node({...x,pole:myPole},"Collègue","peer",C(isEmp(x.id)?myPole:x.id))));p.append(l);b.append(p)}
  return b}
 function fbBox(f){const b=mk("div","bx w");b.append(mk("h3",null,"Feedback reçu"));
- if(f.feedback){const d=mk("div","said");d.textContent=f.feedback;d.style.maxHeight="180px";b.append(d)}else b.append(mk("p","dim","Pas encore de feedback : il arrivera après sa prochaine tâche ou la revue du vendredi."));return b}
+ if(f.feedback){const d=mk("div","said");d.textContent=f.feedback;d.style.maxHeight="180px";mdify(d);b.append(d)}else b.append(mk("p","dim","Pas encore de feedback : il arrivera après sa prochaine tâche ou la revue du vendredi."));return b}
+const JT={reunion:"Réunion",automatisation:"Automatisation",ticket:"Ticket IT",delegation:"Tâche déléguée",principale:"Conversation",systeme:"Système",autre:"Autre"};
+function extBox(id){const b=mk("div","bx w");b.append(mk("h3",null,"Extensions connectées"));const st=mk("p","dim","Vérification…"),row=mk("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px";b.append(st,row);
+ const dot={ok:"#35c27a",warn:"#f0a528",ko:"#e5484d"};let tries=0;
+ const load=()=>fetch("/extensions/agent?id="+encodeURIComponent(id),{cache:"no-store"}).then(r=>r.json()).then(j=>{if(!b.isConnected&&tries)return;
+  row.replaceChildren(...j.items.map(x=>{const c=mk("span");c.title=x.groupe+" · "+x.detail;c.style.cssText="display:inline-flex;align-items:center;gap:7px;border:1px solid #2c3550;border-radius:10px;padding:5px 10px;font-size:13px";
+   const l=mk("span");l.style.cssText="width:22px;height:22px;border-radius:6px;background:#fff;color:#1a1f2b;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;overflow:hidden";
+   const i=mk("img");i.alt="";i.referrerPolicy="no-referrer";i.width=i.height=16;i.onerror=()=>{l.textContent=x.nom[0]};i.src="https://www.google.com/s2/favicons?sz=64&domain="+x.domaine;l.append(i);
+   const d=mk("i");d.style.cssText="width:9px;height:9px;border-radius:50%;background:"+(dot[x.etat]||"#6b7488");d.setAttribute("aria-label",x.etat==="ok"?"connecté":"à vérifier");c.append(l,mk("span",null,x.nom),d);return c}));
+  st.textContent=j.en_cours?"Vérification en cours…":j.items.length?"Point vert : connecté. Orange : à vérifier. Rouge : en panne.":"Aucune extension pour cet agent.";
+  if(j.en_cours&&tries++<30)setTimeout(load,4000)}).catch(()=>{st.textContent="Le serveur du QG ne répond pas."});load();return b}
+function journalBox(id){const b=mk("div","bx w");b.append(mk("h3",null,"Journal de travail (toutes ses conversations OpenClaw)"));const st=mk("p","dim","Chargement…");const lk=mk("a",null,"📁 Voir ses livrables (vidéos, photos, documents)");lk.href="/livrables?agent="+encodeURIComponent(id);lk.style.color="#9fd4ff";lk.dataset.livrables="1";lk.onclick=e=>{if(typeof openLivrables!=="function")return;e.preventDefault();dlg.close();openLivrables(id)};b.append(lk,st);
+ const view=mk("div","jv");view.hidden=true;
+ fetch("/journal?id="+encodeURIComponent(id),{cache:"no-store"}).then(r=>r.json()).then(j=>{
+  if(j.error){st.textContent=j.error;return}
+  const all=j.sessions;if(!all.length){st.textContent="Aucune conversation enregistrée : cet agent n'a encore reçu aucune tâche.";return}
+  const types=[...new Set(all.map(x=>x.type))],bar=mk("div","jf"),ul=mk("ul","jl");let cur="tout";
+  const draw=()=>{ul.replaceChildren();all.filter(x=>cur==="tout"?x.type!=="systeme":x.type===cur).forEach(x=>{const li=mk("li"),bt=mk("button");bt.type="button";
+    bt.append(mk("span","jt",JT[x.type]||x.type),mk("b",null,x.titre),mk("small",null,when(x.at)+" · "+x.messages+" msg"+(x.etat==="failed"?" · échec":x.etat==="running"?" · en cours":"")));bt.title=x.titre;bt.onclick=()=>show(x);li.append(bt);ul.append(li)});
+   if(!ul.children.length)ul.append(mk("li",null,"Rien dans cette catégorie."))};
+  const chip=(k,l)=>{const c=mk("button",null,l);c.type="button";c.setAttribute("aria-pressed",k===cur);c.onclick=()=>{cur=k;bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===c));draw()};bar.append(c)};
+  chip("tout","Tout ("+all.filter(x=>x.type!=="systeme").length+")");types.forEach(t=>chip(t,(JT[t]||t)+" ("+all.filter(x=>x.type===t).length+")"));
+  st.textContent=all.length+" conversations. Clique sur une ligne pour lire l'échange.";b.append(bar,ul,view);draw()}).catch(()=>{st.textContent="Le serveur du QG ne répond pas."});
+ async function show(x){view.hidden=false;view.replaceChildren(mk("p","dim","Chargement de « "+x.titre+" »…"));
+  let j;try{j=await(await fetch("/journal?id="+encodeURIComponent(id)+"&key="+encodeURIComponent(x.key),{cache:"no-store"})).json()}catch(_){j={error:"Le serveur du QG ne répond pas."}}
+  view.replaceChildren(mk("h3",null,x.titre));if(j.error){view.append(mk("p","msg ko",j.error));return}
+  j.messages.forEach(m=>{const d=mk("div","jm "+m.role);d.append(mk("small",null,(m.role==="user"?"Consigne reçue":"Réponse de l'agent")+" · "+when(m.at)));
+   if(m.texte)d.append(document.createTextNode(m.texte.length>3000?m.texte.slice(0,3000)+"…":m.texte));if(m.outils.length)d.append(mk("i",null,"Outils utilisés : "+m.outils.join(", ")));mdify(d);view.append(d)});
+  if(!j.messages.length)view.append(mk("p","dim","Aucun message lisible."));view.scrollTop=view.scrollHeight;view.scrollIntoView({block:"nearest",behavior:"smooth"})}
+ return b}
 function field(sec,label,el){const l=mk("label",null,label);const id="f-"+Math.random().toString(36).slice(2);l.htmlFor=id;el.id=id;sec.append(l,el);return el}
 async function open(id,pole,i){dlg.replaceChildren(mk("p","msg","Chargement de la fiche…"));if(!dlg.open)dlg.showModal();
  let f;try{f=await(await fetch("/fiche?id="+encodeURIComponent(id),{cache:"no-store"})).json()}catch(_){f={error:"Le serveur du QG ne répond pas."}}
@@ -65,7 +103,7 @@ async function open(id,pole,i){dlg.replaceChildren(mk("p","msg","Chargement de l
  const body=mk("div","fb");
  if(f.lecture){t.firstChild.textContent=f.id===CEO_ID?"CEO":"Manager du pôle "+poleName(f.id);t.lastChild.textContent="Identifiant OpenClaw "+f.id+" · modèle "+f.modele;bureau.hidden=true;
   const s=mk("div","bx w");s.append(mk("h3",null,"Fichiers OpenClaw"));const d=mk("dl");d.append(mk("dt",null,"Consignes"),mk("dd",null,f.consignesFichier),mk("dt",null,"Peut déléguer à"),mk("dd",null,f.peutDeleguerA.join(", ")||"personne"));s.append(d);
-  body.append(orgBox(f),fbBox(f),s);dlg.replaceChildren(head,body);return}
+  body.append(extBox(f.id),journalBox(f.id),orgBox(f),fbBox(f),s);dlg.replaceChildren(head,body);return}
  const s1=mk("div","bx");s1.append(mk("h3",null,"Poste et mission"));
  const poste=field(s1,"Poste",mk("input"));poste.value=f.poste;poste.maxLength=60;
  const mission=field(s1,"Mission (résumé affiché dans le QG)",mk("input"));mission.value=f.mission;mission.maxLength=160;
@@ -83,9 +121,9 @@ async function open(id,pole,i){dlg.replaceChildren(mk("p","msg","Chargement de l
  const s5=mk("div","bx");s5.append(mk("h3",null,"Activité réelle"));
  const ul=mk("ul");(f.travail.length?f.travail:[{titre:"Aucune mission enregistrée",etat:"",at:0}]).slice(0,6).forEach(w=>ul.append(mk("li",null,w.titre+(w.etat?" · "+({done:"terminée",running:"en cours",failed:"échec"}[w.etat]||w.etat):"")+(w.at?" · "+when(w.at):""))));s5.append(ul);
  if(f.automatisations.length){s5.append(mk("label",null,"Automatisations qui le mobilisent"));const u=mk("ul");f.automatisations.forEach(a=>u.append(mk("li",null,a.nom+(a.active?"":" (en pause)"))));s5.append(u)}
- const said=f.dit.find(x=>!/^#/.test(x.texte));if(said){s5.append(mk("label",null,"Dernier compte rendu ("+when(said.at)+")"),mk("div","said",said.texte))}
+ const said=f.dit.find(x=>!/^#/.test(x.texte));if(said){s5.append(mk("label",null,"Dernier compte rendu ("+when(said.at)+")"),mdify(mk("div","said",said.texte)))}
  const s6=mk("div","bx w");s6.append(mk("h3",null,"Fichiers OpenClaw"));const d2=mk("dl");d2.append(mk("dt",null,"Dossier"),mk("dd",null,f.dossier),mk("dt",null,"Consignes"),mk("dd",null,f.consignesFichier));s6.append(d2);
- body.append(orgBox(f),fbBox(f),s1,s2,s3,s4,s5,s6);
+ body.append(extBox(f.id),journalBox(f.id),orgBox(f),fbBox(f),s1,s2,s3,s4,s5,s6);
  const foot=mk("div","ff"),msg=mk("span","msg"),note=mk("small",null,"Enregistrer réécrit ses consignes dans OpenClaw (une copie de l'ancienne version est gardée)."),save=mk("button","go","Enregistrer dans OpenClaw");
  const left=mk("div");left.append(msg,mk("br"),note);foot.append(left,save);
  save.onclick=async()=>{save.disabled=true;msg.className="msg";msg.textContent="Enregistrement…";

@@ -75,6 +75,7 @@ background:linear-gradient(#6db8ff,#cfeaff 75%,#f3f9ff);transition:background 1s
 #signal .beam{position:absolute;left:0;top:0;width:100%;height:100%;clip-path:polygon(5% 100%,9% 100%,calc(19% + 70px) 17%,calc(19% - 70px) 25%);background:linear-gradient(to top,rgba(255,236,150,.65),rgba(255,236,150,.18))}
 #signal .spot{position:absolute;left:19%;top:21%;width:170px;height:150px;margin:-75px 0 0 -85px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;
 background:radial-gradient(#fff6c4 55%,#ffe27a);box-shadow:0 0 55px 14px rgba(255,226,122,.55)}
+#sky:not(.night) #signal{display:block;opacity:1!important}
 #signal img{max-width:74%;max-height:74%;object-fit:contain;filter:grayscale(1) contrast(1.4);mix-blend-mode:multiply}#signal img[hidden]{display:none}#signal b{color:#14214a;font-size:25px}
 @keyframes signal{0%,8%{opacity:0;transform:rotate(0)}12%{opacity:1}22%{opacity:.85}24%{opacity:1}38%{opacity:1}45%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#signal{animation:none;opacity:.9}}
@@ -193,7 +194,7 @@ body.fullchat #teams #chat{font-size:15px;line-height:1.65}body.fullchat #teams 
 #teams .chatbar{border:1px solid var(--line);border-radius:18px;background:var(--bg);padding:6px 8px 8px}#teams .chatbar:focus-within{border-color:#5a67c8}#teams .chatbar #msg{border:0;background:none;outline:0;resize:none;padding:6px 6px 2px;width:100%}#teams .chatbar .composer{margin-top:2px;gap:4px}
 #teams .chatbar button[data-tip],#teams .chatbar #mbtn button{position:relative;width:36px;height:36px;padding:0!important;border-radius:50%;border:0!important;background:transparent!important;color:#c5ccd8;display:inline-flex;align-items:center;justify-content:center;opacity:1}
 #teams .chatbar button:disabled{color:#566072}#teams .chatbar button:not(:disabled):hover{background:#2a3242!important;color:#fff}
-#teams .chatbar #mbtn button[data-k=reply]{display:none}#teams .chatbar #mbtn button[data-k=validate]:not(:disabled){color:#3ddc97}#teams .chatbar #mic[aria-pressed=true]{background:#b4232c!important;color:#fff}#teams .chatbar #send:not(:disabled){background:#4b53bc!important;color:#fff}
+#missions .brief{border:1px solid #2f8f5f;background:#13251d}#missions .brief button{background:#22b573;border:0;color:#08140e;font-weight:600;border-radius:9px;padding:6px 12px;cursor:pointer}#teams .chatbar #mbtn button[data-k=reply]{display:none}#teams .chatbar #mbtn button[data-k=validate]:not(:disabled){color:#3ddc97}#teams .chatbar #mic[aria-pressed=true]{background:#b4232c!important;color:#fff}#teams .chatbar #send:not(:disabled){background:#4b53bc!important;color:#fff}
 #teams .chatbar button[data-tip]:hover:after,#teams .chatbar button[data-tip]:focus-visible:after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#fff;color:#14192a;border-radius:7px;padding:5px 9px;font:600 12px -apple-system,sans-serif;white-space:nowrap;pointer-events:none;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #teams .chatbar #mic:hover:after{left:0;transform:none}#teams .chatbar #send:hover:after{left:auto;right:0;transform:none}
 /* barres de défilement fines, visibles surtout au survol */
@@ -269,7 +270,8 @@ body.fullchat #past,body.fullchat #teams #chat{max-width:none;width:100%;box-siz
 <section data-v="auto"><div class="card" id="autos"><div class="atool"><div class="afil" role="tablist" aria-label="Filtrer les automatisations"></div><input type="search" id="aq" placeholder="Rechercher une automatisation ou un pôle" aria-label="Rechercher"></div><div class="scroll"><table id="jobs" class="atab"></table></div><p class="dim" id="amsg" role="status"></p></div></section>
 <section data-v="log"><div class="card scroll"><table id="tasks"></table></div></section>
 <section data-v="org"><div id="rel" class="card"></div><div id="chart"></div><div hidden><div id="ceo"></div><div id="poles"></div><div id="perso"></div></div></section>
-<section data-v="soon"><div class="grid" id="planned"></div></section>
+<section data-v="it"></section>
+<section data-v="soon"><iframe id="recru" src="/recrutement" title="Ressources humaines" style="width:100%;height:420px;border:0;display:block"></iframe><div class="grid" id="planned" style="display:none"></div></section>
 <div id="kpi" class="kpi"></div><aside id="teams" aria-label="Conversation de groupe"><header><div><b>Réunion des managers</b><div id="mstate" class="dim"></div></div><button id="tclose" aria-label="Fermer">✕</button></header>
 <div id="people"></div><button id="morepeople" type="button" aria-expanded="false" aria-controls="people">Voir toute l'équipe</button><div id="chatwrap"><div id="rail" aria-label="Repères de la conversation"></div><div id="past"></div><div id="chat"></div></div><div id="typing" class="dim"></div><div id="missions"></div>
 <footer><div id="to" hidden><span></span><button aria-label="Annuler">✕</button></div><label id="actbox" hidden><input type="checkbox" id="act"> Le laisser agir (sinon il répond et décide, sans rien exécuter)</label>
@@ -356,13 +358,29 @@ function state(a,d){
  if(next)return["",""+ago(next.next,d.now).replace(/^d/,"D"),short(next.name)];
  return["","Disponible",""]}
 function staffOf(a,d){return a.roles.map(([role,desc,aid])=>{if(aid&&a.live&&a.live[aid])return{role,desc,live:a.live[aid]};const w=a.work.find(x=>x.kind==="employé"&&x.status==="running"&&x.title.toLowerCase().startsWith(role.toLowerCase()));return{role,desc,live:w?w.title:""}})}
-const VIEWS=[["tour","La tour"],["bureau","Bureau"],["meet","Conversations"],["orders","Consignes"],["plan","Plan stratégique"],["agents","Pôles en détail"],["staff","Employés"],["auto","Automatisations"],["stats","Statistiques"],["log","Journal"],["org","Organigramme"],["soon","Pôles à venir"]];
-const ICONS={stats:"M4 20V10M10 20V4M16 20v-7M22 20H2",orders:"M9 4h6v3H9zM6 5H5v16h14V5h-1M8 12l2 2 4-4M8 18h8",tour:"M3 21h18M7 21V8h10v13M10 8V5h4v3M12 5V2M10 12h1M13 12h1M10 16h1M13 16h1",bureau:"M3 3h18v18H3zM3 11h8M11 3v5M11 11v10M16 11h5",meet:"M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z",plan:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01",agents:"M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01M9 16h6",staff:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 0 1 0 7M18 15c2.500.8 4 2.800 4 6",auto:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",log:"M6 3h9l4 4v14H6zM9 11h7M9 15h7",org:"M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",soon:"M12 5v14M5 12h14"};
+const VIEWS=[["tour","La tour"],["bureau","Bureau"],["meet","Conversations"],["orders","Consignes"],["plan","Plan stratégique"],["agents","Pôles en détail"],["staff","Employés"],["auto","Automatisations"],["stats","Statistiques"],["it","IT · Bugs"],["log","Journal"],["org","Organigramme"],["soon","Ressources humaines"]];
+const ICONS={it:"M8 8a4 4 0 0 1 8 0v1H8zM7 9h10v6a5 5 0 0 1-10 0zM12 11v8M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 19l3-2M20 19l-3-2",stats:"M4 20V10M10 20V4M16 20v-7M22 20H2",orders:"M9 4h6v3H9zM6 5H5v16h14V5h-1M8 12l2 2 4-4M8 18h8",tour:"M3 21h18M7 21V8h10v13M10 8V5h4v3M12 5V2M10 12h1M13 12h1M10 16h1M13 16h1",bureau:"M3 3h18v18H3zM3 11h8M11 3v5M11 11v10M16 11h5",meet:"M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z",plan:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01",agents:"M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01M9 16h6",staff:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 0 1 0 7M18 15c2.500.8 4 2.800 4 6",auto:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",log:"M6 3h9l4 4v14H6zM9 11h7M9 15h7",org:"M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",soon:"M12 5v14M5 12h14"};
+Object.assign(ICONS,{soon:"M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20a7 7 0 0 1 14 0M19 8v6M16 11h6",liv:"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 11v5l4-2.5z",ext:"M9 4a2 2 0 0 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 0 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 0 0-4 0v2H5a1 1 0 0 1-1-1v-4h2a2 2 0 0 0 0-4H4V7a1 1 0 0 1 1-1h4z",gear:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13.5l1.6 1.2-2 3.5-1.9-.8a7.6 7.6 0 0 1-2.6 1.5L14.200 21h-4.4l-.3-2.100a7.6 7.6 0 0 1-2.6-1.5l-1.9.8-2-3.5 1.6-1.2a7.600 7.600 0 0 1 0-3L3 9.300l2-3.500 1.900.8a7.600 7.600 0 0 1 2.600-1.500L9.800 3h4.400l.3 2.100a7.600 7.600 0 0 1 2.600 1.500l1.900-.8 2 3.500-1.600 1.200a7.600 7.600 0 0 1 0 3z"});
 function icon(v){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");for(const[k,x]of Object.entries({viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor","stroke-width":1.6,"stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}))s.setAttribute(k,x);const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",ICONS[v]);s.append(p);return s}
 function show(v){const full=v==="meet";if(full)document.body.classList.add("chat");else if(document.body.classList.contains("fullchat"))document.body.classList.remove("chat");document.body.classList.toggle("fullchat",full);document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.dataset.v===v));document.querySelectorAll("nav button").forEach(e=>e.classList.toggle("on",e.dataset.v===v));document.getElementById("title").textContent=(VIEWS.find(x=>x[0]===v)||[v,""])[1];document.body.classList.toggle("onpole",v==="pole");if(v!=="pole")OPEN=null;history.replaceState(null,"","#"+v);window.dispatchEvent(new Event("hashchange"))}
 for(const[v,l]of VIEWS){const b=el("button","");b.dataset.v=v;b.append(icon(v),el("span","",l));b.title=l;b.setAttribute("aria-label",l);b.onclick=()=>show(v);document.getElementById("nav").append(b)}
 {const b=el("button","");b.append(icon("meet"),el("span","","CEO en direct"));b.title="CEO en direct";b.setAttribute("aria-label","CEO en direct");b.onclick=()=>window.openVoice&&openVoice();document.getElementById("nav").prepend(b)}
-{const b=el("button","");b.append(icon("soon"),el("span","","Recrutement"));b.title="Recrutement";b.setAttribute("aria-label","Recrutement");b.onclick=()=>location.href="/recrutement";document.getElementById("nav").append(b)}
+{const b=el("button","");b.append(icon("liv"),el("span","","Livrables"));b.title="Livrables";b.setAttribute("aria-label","Livrables : vidéos, photos et documents");b.onclick=()=>openLivrables("");b.id="navliv";document.getElementById("nav").append(b)}
+{const b=el("button","");b.id="navext";b.append(icon("ext"),el("span","","Extensions"));b.title="Extensions";b.setAttribute("aria-label","Extensions : connecteurs et plugins");b.onclick=()=>openPage("navext","/extensions");document.getElementById("nav").append(b)}
+// Livrables s'ouvre à droite du menu : la barre de gauche reste là pour aller où l'on veut
+function openLivrables(agent){openPage("navliv","/livrables?embed=1"+(agent?"&agent="+encodeURIComponent(agent):""))}
+function openPage(id,url){let p=document.getElementById("livp");if(!p){p=document.createElement("iframe");p.id="livp";p.title="Page du QG";p.style.cssText="position:fixed;top:0;right:0;bottom:0;height:100%;border:0;background:#10141d;z-index:55";document.body.append(p)}
+ p.src=url;p.dataset.nav=id;p.hidden=false;placeLivrables();const all=[...document.querySelectorAll("#nav button")];openLivrables.prev=all.find(x=>x.classList.contains("on")&&!["navliv","navext","navset"].includes(x.id))||openPage.prev;all.forEach(x=>x.classList.toggle("on",x.id===id))}
+function placeLivrables(){const p=document.getElementById("livp");if(!p||p.hidden)return;const n=document.getElementById("nav").getBoundingClientRect(),side=n.height>n.width;p.style.left=side?n.right+"px":"0";p.style.top=side?"0":n.bottom+"px";p.style.width=side?"calc(100% - "+n.right+"px)":"100%";p.style.height=side?"100%":"calc(100% - "+n.bottom+"px)"}
+addEventListener("resize",placeLivrables);
+document.addEventListener("click",e=>{const p=document.getElementById("livp");if(!p||p.hidden||e.target.closest("#navliv,#navext,#navset,[data-livrables]"))return;p.hidden=true;document.getElementById(p.dataset.nav).classList.remove("on");if(openPage.prev)openPage.prev.classList.add("on")},true);
+queueMicrotask(()=>{const b=el("button","");b.id="navset";b.append(icon("gear"),el("span","","Paramètres"));b.title="Paramètres";b.setAttribute("aria-label","Paramètres");b.style.marginTop="auto";b.onclick=()=>openPage("navset","/parametres");document.getElementById("nav").append(b)});
+// nom du QG et de l'agence, réglables dans Paramètres
+{const st=document.createElement("style");st.textContent="nav{height:100vh;overflow-y:auto;box-sizing:border-box}nav>*{flex:none}#navset{position:sticky;bottom:-18px;margin-bottom:-18px;padding-bottom:16px;background:var(--card);border-top:1px solid var(--line);border-radius:0}#navset.on{background:#2a3242}#navset em{font-style:normal;width:18px;text-align:center}";document.head.append(st)}
+// le formulaire de recrutement s'ajuste à son contenu
+setInterval(()=>{const f=document.getElementById("recru"),d=f&&f.offsetParent&&f.contentDocument;if(d&&d.body){const h=(d.querySelector("main")||d.body).scrollHeight+24;if(Math.abs(h-parseInt(f.style.height))>4)f.style.height=h+"px"}},600);
+function appliquerNoms(r){if(r.nom_agence){QG.agency=r.nom_agence;const t=document.querySelector("#signal b");if(t)t.textContent=r.nom_agence}const n=r.nom_qg||QG.agency,t=document.querySelector("#nav>b");if(t)t.textContent=n;document.title=n+" · AGI-BOT"}
+fetch("/reglages.json",{cache:"no-store"}).then(r=>r.json()).then(r=>addEventListener("load",()=>appliquerNoms(r),{once:true})||document.readyState==="complete"&&appliquerNoms(r)).catch(()=>{});
 show(VIEWS.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):"tour");
 (function(){
  const ring=document.getElementById("ring"),word=(QG.agency.toUpperCase().slice(0,14)+" ★ ").repeat(2);
@@ -504,8 +522,9 @@ const room=(r,floor)=>{sv(s,"rect",{x:r.x,y:r.y,width:r.w,height:r.h,fill:floor,
  for(const r of ROOMS)if(d.agents[r.id]){const z=sv(s,"rect",{x:r.x,y:r.y,width:r.w,height:r.h,fill:"transparent",class:"pole","data-id":r.id});sv(z,"title",{},"Ouvrir : "+r.label)}
  ANIM=sv(s,"g",{});D=d;drawAnim();return s}
 let D=null,ANIM=null;const SEEN={};
-const meetingOn=d=>d.meeting.current&&!d.meeting.current.private&&d.meeting.current.status!=="terminée"&&d.meeting.current.status!=="distribution";
-const guests=d=>d.meeting.current&&d.meeting.current.managers?[CEO,...d.meeting.current.managers]:d.meeting.managers;
+// participants de la réunion en cours : le CEO et les pôles convoqués
+const guests=d=>d.meeting.current&&d.meeting.current.managers?[d.meeting.current.lead||CEO,...d.meeting.current.managers.filter(x=>x!==(d.meeting.current.lead||CEO))]:d.meeting.managers;
+const meetingOn=d=>d.meeting.current&&!d.meeting.current.selecting&&!d.meeting.current.private&&d.meeting.current.status!=="terminée"&&d.meeting.current.status!=="distribution";
 const inMeeting=(d,id)=>meetingOn(d)&&guests(d).includes(id);
 const home=id=>{const r=ROOMS.find(r=>r.id===id);return r&&{x:r.x+r.w/2,y:r.y+142,door:doorOf(r)}};
 const seat=(i,n)=>{const t=i/n*6.283-1.571;return[MEET.x+MEET.w/2+130*Math.cos(t),MEET.y+150+82*Math.sin(t)]};
@@ -560,10 +579,21 @@ function mentions(text){const box=el("div","m"),ids=D?D.meeting.managers:[],name
  for(const hit of text.matchAll(re)){const found=names.find(n=>n[0].toLowerCase()===hit[1].toLowerCase());box.append(text.slice(last,hit.index));
   const tag=el("span","tag");tag.style.borderColor=COLORS[found[1]]||"#8fb8ff";tag.append(avatar(found[1]),el("b","",found[0]));box.append(tag);last=hit.index+hit[0].length}
  box.append(text.slice(last));return box}
+// mise en forme : **gras**, # titres, listes et citations deviennent un vrai rendu, jamais des symboles
+function mdify(root){{if(!mdify.css){mdify.css=document.createElement("style");mdify.css.textContent=".md-h{display:inline-block;font-weight:800;font-size:1.06em;color:#ffd97a;margin:2px 0}#board .md-h{color:#1f4b99}.md-q{display:inline-block;border-left:3px solid #6ea8ff;padding-left:8px;font-style:italic}strong.md-b{font-weight:800}";document.head.append(mdify.css)}}
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+ for(const n of nodes){const t=n.nodeValue;if(!/\*\*|__|`|^\s{0,3}(#{1,6}\s|>|[-*]\s)/m.test(t))continue;const f=document.createDocumentFragment();
+  const inline=(box,s)=>s.split(/(\*\*[^\n]+?\*\*)/).forEach(p=>{if(/^\*\*[^\n]+\*\*$/.test(p)){const b=document.createElement("strong");b.className="md-b";b.textContent=p.slice(2,-2).replace(/`/g,"");box.append(b)}else if(p)box.append(p.replace(/\*\*|__|`/g,""))});
+  t.split("\n").forEach((line,i)=>{if(i)f.append("\n");let m;
+   if((m=line.match(/^\s{0,3}#{1,6}\s+(.*)$/))){const h=document.createElement("span");h.className="md-h";inline(h,m[1].replace(/\*\*/g,""));f.append(h)}
+   else if((m=line.match(/^\s{0,3}>\s?(.*)$/))){if(!m[1].trim())return;const q=document.createElement("span");q.className="md-q";inline(q,m[1]);f.append(q)}
+   else inline(f,line.replace(/^(\s*)[-*]\s+/,"$1• "))});
+  n.replaceWith(f)}
+ return root}
 // message enrichi : texte, tableaux et schémas
 function rich(raw){const box=el("div","m"),parts=String(raw||"").split(/```(\w*)[^\n]*\n?([\s\S]*?)```/);
- const text=t=>{let rows=[],buf=[];const flushT=()=>{const s=plain(buf.join("\n"));buf=[];if(s){const x=mentions(s);x.className="txt";box.append(x)}};
-  const flushR=()=>{if(!rows.length)return;const tb=el("table","tbl");rows.filter(r=>!/^[\s|:-]+$/.test(r)).forEach((r,i)=>{const tr=el("tr");r.replace(/^\s*\||\|\s*$/g,"").split("|").forEach(c=>tr.append(el(i?"td":"th","",plain(c))));tb.append(tr)});box.append(tb);rows=[]};
+ const text=t=>{let rows=[],buf=[];const flushT=()=>{const s=buf.join("\n").replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").trim();buf=[];if(s){const x=mdify(mentions(s));x.className="txt";box.append(x)}};
+  const flushR=()=>{if(!rows.length)return;const tb=el("table","tbl");rows.filter(r=>!/^[\s|:-]+$/.test(r)).forEach((r,i)=>{const tr=el("tr");r.replace(/^\s*\||\|\s*$/g,"").split("|").forEach(c=>tr.append(mdify(el(i?"td":"th","",c.trim()))));tb.append(tr)});box.append(tb);rows=[]};
   for(const l of t.split("\n")){if(/^\s*\|.*\|\s*$/.test(l)){flushT();rows.push(l)}else{flushR();buf.push(l)}}flushR();flushT()};
  for(let i=0;i<parts.length;i+=3){text(parts[i]||"");if(i+2<parts.length){const kind=parts[i+1],code=parts[i+2];const g=/->|→/.test(code)?diagram(code):null;if(g)box.append(g);else text(code)}}
  return box}
@@ -611,25 +641,44 @@ function actions(x,index,col,free){const bar=el("div","acts"),mine=x.who==="Owne
  else{bar.append(act("reply","Répondre",()=>setTo(x.who)),act("plan","Demander un plan d'action",()=>{setTo(x.who);document.getElementById("msg").value="Détaille un plan d'action concret : étapes, responsable, délai, résultat mesurable."}));
   const listen=act("speak","Écouter",()=>{});const v=VOICE.button(x);listen.disabled=v.disabled;listen.onclick=()=>{v.onclick();const on=v.textContent==="Arrêter";listen.replaceChildren(glyph(on?"stop":"speak"));listen.dataset.tip=on?"Arrêter":"Écouter"};bar.append(listen)}
  return bar}
-function renderMeeting(d){const m=d.meeting.current,st=m?m.status:"terminée",chat=document.getElementById("chat"),sig=m?m.id+m.messages.length+st+m.messages.reduce((n,x)=>n+(x.edited||0),0):"vide";
+// aparté : le manager consulte un membre de son équipe ; on voit la question et la réponse, façon script
+{const st=document.createElement("style");st.textContent=`.apa{background:#0f1420;color:#cfe3ff;border:1px solid #2c3a5e;border-radius:10px;padding:9px 11px;font:13px/1.45 ui-monospace,Menlo,monospace;max-width:560px}.apa .h{color:#ffd97a;font-weight:700;margin-bottom:4px}.apa pre{margin:0;white-space:pre-wrap;font:inherit}.apa.live{border-color:#ffd97a;box-shadow:0 0 0 1px #ffd97a44}.apa .wait::after{content:"";animation:apadots 1.2s steps(4) infinite}@keyframes apadots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}.apa .cur::after{content:"▌";animation:apablink 1s steps(2) infinite}@keyframes apablink{50%{opacity:0}}.mission.prop{border-color:#35c27a}`;document.head.append(st)}
+function apa(x){const b=el("div","apa"),q=x.kind==="consulte";b.append(el("div","h",(q?"📞 "+who(x.who)[0]+" → "+who(x.to)[0]:"↩ "+who(x.who)[0]+" → "+who(x.to)[0])+" · aparté"),mdify(el("pre","",(q?"$ question : ":"↳ ")+x.text)));return b}
+function apaLive(c){const b=el("div","apa live"),pre=el("pre","cur");b.append(el("div","h","📞 "+who(c.from)[0]+" consulte "+who(c.to)[0]+"…"),pre,el("div","wait",who(c.to)[0]+" réfléchit"));
+ const full="$ question : "+c.question.replace(/\*\*|__|`/g,"");let i=0;const t=setInterval(()=>{if(!b.isConnected)return clearInterval(t);i=Math.min(full.length,i+3);pre.textContent=full.slice(0,i);if(i>=full.length){clearInterval(t);pre.className=""}},30);return b}
+// brief de mission : une rubrique par ligne, titres en gras, sans symboles
+{const st=document.createElement("style");st.textContent=".m-t{font-weight:800;font-size:15px}.m-d{white-space:pre-wrap;color:#c9d2e2;font-size:13px;line-height:1.5;margin-top:5px}#mbtn button.off{opacity:.35!important}";document.head.append(st)}
+function briefBox(raw,titre){let t=String(raw||"").replace(/\s*\*\*([^*\n]{2,60}?)\s*:\s*\*\*/g,"\n**$1 :**").trim();const first=t.split("\n")[0];if(plain(first).startsWith(titre.slice(0,40)))t=t.slice(first.length).trim();return mdify(el("div","m-d",t))}
+function renderMeeting(d){const m=d.meeting.current,st=m?m.status:"terminée",chat=document.getElementById("chat"),sig=m?m.id+m.messages.length+st+m.messages.reduce((n,x)=>n+(x.edited||0),0)+(m.consult?m.consult.at:"")+(m.proposal?m.proposal.at:""):"vide";
  const free=["à toi","à valider"].includes(st),speaking=m&&m.speaker?who(m.speaker)[0]:"";
  document.getElementById("mstate").textContent=(m&&st!=="terminée"?"Statut : "+st:"Aucune réunion en cours")+(d.meeting.next?" · périodique "+ago(d.meeting.next,d.now):"");
  document.getElementById("typing").textContent=speaking?speaking+" est en train d'écrire…":"";
  document.getElementById("people").replaceChildren(...["Owner",...d.meeting.managers].map(id=>{const b=el("button","p"+(m&&m.speaker===id?" talk":""));b.append(avatar(id),el("small","",who(id)[0]));b.title=id==="Owner"?"Toi":"Interroger "+who(id)[0];b.disabled=id==="Owner"||!(free||st==="terminée");b.onclick=()=>setTo(id);return b}));
  if(chat.dataset.sig!==sig){chat.dataset.sig=sig;chat.replaceChildren(...(m?m.messages:[]).map(x=>{const mine=x.who==="Owner",row=el("div","line"+(mine?" me":"")),col=el("div","col");
-   const head=el("div","dim",who(x.who)[0]+" · "+new Date(x.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));col.append(head,rich(x.who==="système"&&x.text.includes(" n'a pas pu répondre")?x.text.split(" n'a pas pu")[0]+(/timed out/i.test(x.text)?" n'a pas répondu à temps (Mac surchargé).":" n'a pas pu répondre (erreur passagère d'OpenClaw).")+" Tu peux lui reposer la question avec @.":x.text));
+   const head=el("div","dim",who(x.who)[0]+" · "+new Date(x.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));if(x.kind==="consulte"||x.kind==="reponse"){col.append(head,apa(x));row.append(avatar(x.who),col);return row}col.append(head,rich(x.who==="système"&&x.text.includes(" n'a pas pu répondre")?x.text.split(" n'a pas pu")[0]+(/timed out/i.test(x.text)?" n'a pas répondu à temps (Mac surchargé).":" n'a pas pu répondre (erreur passagère d'OpenClaw).")+" Tu peux lui reposer la question avec @.":x.text));
    if(x.who!=="système")col.append(actions(x,m.messages.indexOf(x),col,free));
    if(x.edited)col.firstChild.append(" · modifié");
    row.append(...(mine?[col]:[avatar(x.who),col]));return row}));
+  if(m&&m.consult){const row=el("div","line"),col=el("div","col");col.append(el("div","dim","Aparté en cours"),apaLive(m.consult));row.append(avatar(m.consult.from),col);chat.append(row)}
   if(!m)chat.append(el("div","dim","Nouvelle conversation : écris au CEO, clique sur un bot pour lui parler, ou « Convoquer » pour réunir tout le monde."));chat.scrollTop=chat.scrollHeight}
- document.getElementById("missions").replaceChildren(...(m?m.missions:[]).map((x,i)=>{const c=el("div","mission");c.append(avatar(x.agent),el("div","col",x.titre));c.lastChild.append(el("div","dim",who(x.agent)[0]+" · "+x.poste+" · "+x.etat),el("div","dim",x.details));
+ document.getElementById("missions").replaceChildren(...(m?m.missions:[]).map((x,i)=>{const c=el("div","mission"),titre=plain(x.titre);c.append(avatar(x.agent),el("div","col"));c.lastChild.append(el("div","m-t",titre),el("div","dim",[who(x.agent)[0],x.poste===who(x.agent)[0]?"":x.poste,x.etat].filter(Boolean).join(" · ")),briefBox(x.details,titre));
    if(st==="à valider"){const b=el("button","","Retirer");b.onclick=()=>post({kind:"drop",index:i});c.append(b)}return c}));
+ {const last=m&&m.private&&[...m.messages].reverse().find(x=>x.who!=="Owner"&&x.who!=="système"),done=m&&(m.missions||[]).some(x=>x.direct&&x.agent===(last&&last.who)&&x.at>(m.messages.filter(y=>y.who==="Owner").pop()||{at:0}).at);
+  if(m&&m.proposal&&st==="à toi"){const v=el("div","mission prop"),b=el("button","","👥 Lancer la réunion");b.title="Le tête-à-tête devient une réunion animée par "+who(m.proposal.by)[0];b.onclick=async()=>{b.disabled=true;b.textContent="Ils arrivent…";await post({kind:"expand"})};
+   v.append(avatar(m.proposal.by),el("div","col",who(m.proposal.by)[0]+" propose une réunion avec "+m.proposal.with.map(x=>who(x)[0]).join(", ")),b);document.getElementById("missions").append(v)}
+  if(last&&last.who!==CEO&&st==="à toi"&&!done){const v=el("div","mission brief");const b=el("button","","✓ Valider la mission");b.title="L'agent rédige le brief de ce qu'il a compris, puis son responsable et le CEO le reçoivent";
+   b.onclick=async()=>{b.disabled=true;b.textContent="Brief en cours…";await post({kind:"brief"})};v.append(avatar(last.who),el("div","col","Mission comprise par "+who(last.who)[0]+" ?"),b);document.getElementById("missions").append(v)}}
  const ok={start:!["en cours","distribution"].includes(st),reply:free||(!!TO&&st==="terminée"),conclude:st==="à toi",validate:st==="à valider"&&m.missions.length>0,close:free};
- document.querySelectorAll("#mbtn button").forEach(b=>{b.disabled=!ok[b.dataset.k]});
+ const brief=m&&m.private&&st==="à toi"&&m.messages.some(x=>x.who!=="Owner"&&x.who!=="système"&&x.who!==CEO);if(brief)ok.validate=true;if(m&&m.private)ok.conclude=false;const live=!!m&&st==="en cours"&&!m.private;if(live)ok.reply=true;document.getElementById("msg").dataset.live=live?"1":"";
+ const busy=["en cours","distribution"].includes(st),why={conclude:busy?"Attends que les agents aient fini de parler.":st==="terminée"?"La discussion est close.":m&&m.private?"Dans un tête-à-tête, utilise ✓ pour valider la mission.":"Aucune réunion à conclure.",validate:busy?"Attends que les agents aient fini de parler.":st==="terminée"?(m&&(m.missions||[]).some(x=>x.direct)?"Mission déjà validée : le brief a été transmis.":"La discussion est close : rien à valider."):m&&m.private?"Avec le CEO, écris simplement ta demande : il n'y a pas de brief à valider.":"Rien à valider : les missions apparaissent après la conclusion d'une réunion.",close:busy?"Attends que les agents aient fini de parler.":"La discussion est déjà close."};
+ document.querySelectorAll("#mbtn button").forEach(b=>{const k=b.dataset.k;if(why[k]){b.disabled=b.dataset.run==="1";b.classList.toggle("off",!ok[k]);b.dataset.why=ok[k]?"":why[k];b.dataset.brief=k==="validate"&&brief?"1":""}else b.disabled=!ok[k]});
  document.getElementById("plan").textContent=d.meeting.plan||"Plan non rédigé."}
-document.querySelectorAll("#mbtn button").forEach(b=>b.onclick=async()=>{const box=document.getElementById("msg"),k=b.dataset.k;b.disabled=true;
- const body=k==="reply"&&TO?{kind:"ask",agent:TO,text:box.value,act:document.getElementById("act").checked}:{kind:k,text:box.value};
- if(await post(body)&&["start","reply"].includes(k)){box.value="";setTo("")}});
+document.querySelectorAll("#mbtn button").forEach(b=>b.onclick=async()=>{const box=document.getElementById("msg"),k=b.dataset.k,info=document.getElementById("merr");if(b.dataset.why){info.textContent=b.dataset.why;return}b.disabled=true;b.dataset.run="1";info.textContent="";
+ const live=k==="reply"&&box.dataset.live==="1";
+ const body=live?{kind:"intervene",text:box.value,agent:TO||null}:k==="reply"&&TO?{kind:"ask",agent:TO,text:box.value,act:document.getElementById("act").checked}:{kind:k==="validate"&&b.dataset.brief?"brief":k,text:box.value};
+ if(await post(body)){if(["start","reply"].includes(k)){box.value="";setTo("")}if(live)info.textContent="Intervention transmise : elle sera prise en compte à la fin de la prise de parole en cours."
+  if(k==="close"){try{await fetch("/fils",{method:"POST",headers:{"Content-Type":"application/json","X-QG":"1"},body:JSON.stringify({kind:"new"})})}catch(_){}info.textContent="Discussion close. Tu la retrouves dans la liste à gauche."}
+  await tick()}b.dataset.run="";b.disabled=false});
 document.getElementById("tbtn").onclick=()=>document.body.classList.toggle("chat");
 document.getElementById("tclose").onclick=()=>document.body.classList.remove("chat");
 document.querySelector("#to button").onclick=()=>setTo("");
@@ -1186,4 +1235,5 @@ tick();
 <script src="/fiche.js"></script>
 <script src="/statistiques.js"></script>
 <script src="/fils.js"></script>
+<script src="/incidents.js"></script>
 </body></html>

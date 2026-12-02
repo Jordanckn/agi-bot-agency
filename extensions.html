@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Extensions · QG</title><link rel="stylesheet" href="/page.css">
+<div class="top"><div><h1>🧩 Extensions</h1><div class="dim" id="when">Vérification en cours…</div></div><button id="again" class="main">↻ Vérifier maintenant</button></div>
+<div class="dim"><span class="etat ok"><i></i>Connecté / actif</span> &nbsp; <span class="etat warn"><i></i>À compléter ou non confirmé</span> &nbsp; <span class="etat ko"><i></i>En panne</span> &nbsp; <span class="etat off"><i></i>Désactivé</span></div><div id="out"></div>
+<script>
+const $=id=>document.getElementById(id),make=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const NOM={ok:"Connecté",warn:"À vérifier",ko:"En panne",off:"Désactivé"};let timer=null,sig="";
+function logo(x){const b=make("div","logo"),letter=x.nom[0];if(!x.domaine){b.textContent=letter;return b}const i=make("img");i.alt="";i.referrerPolicy="no-referrer";const urls=["https://"+x.domaine+"/favicon.ico","https://www.google.com/s2/favicons?sz=64&domain="+x.domaine];let n=0;i.onerror=()=>{if(++n<urls.length)i.src=urls[n];else b.textContent=letter};i.src=urls[0];b.append(i);return b}
+function draw(j){$("when").textContent=j.en_cours?"Vérification en cours (environ une minute)…":"Dernière vérification : "+new Date(j.at).toLocaleString("fr-FR");$("again").disabled=j.en_cours;
+ const s=JSON.stringify(j.items);if(s===sig)return;sig=s;const g={};for(const x of j.items)(g[x.groupe]=g[x.groupe]||[]).push(x);$("out").replaceChildren();
+ for(const[t,xs]of Object.entries(g)){const grid=make("div","grid");for(const x of xs){const c=make("div","c"),d=make("div"),e=make("div","etat "+x.etat);e.append(make("i"),NOM[x.etat]);d.append(make("b","",x.nom),make("br"),e,make("div","dim",x.detail));if(x.agents)d.append(make("div","dim","👤 "+x.agents));c.append(logo(x),d);grid.append(c)}$("out").append(make("h2","",t+" · "+xs.filter(x=>x.etat==="ok").length+"/"+xs.length+" connectés"),grid)}}
+async function load(force){clearTimeout(timer);try{const j=await(await fetch("/extensions.json"+(force?"?refresh=1":""),{cache:"no-store"})).json();draw(j);timer=setTimeout(load,j.en_cours?4000:60000)}catch(_){$("when").textContent="Le serveur du QG ne répond pas.";timer=setTimeout(load,10000)}}
+$("again").onclick=()=>load(true);load();
+</script></html>
