@@ -41,19 +41,56 @@ Until now, that organisational discipline came with headcount. Here it is **brou
 
 ## 🆕 What's new — December 3, 2026
 
-Your agency now **debates, decides, hires and fixes itself**.
+Your agency now **debates, decides, hires and fixes itself**, then **tells you how the week went**.
+
+*Screenshots come from a fictional demo agency, "Nova Labs", with invented data. The newest screens are shown in French, the base language.*
+
+### 📄 A weekly IT report you actually read
+
+<img src="docs/it-report.png" alt="Three pages of the weekly IT report: key figures, daily charts and causes explained" width="100%">
+
+Instead of a list of tickets, you get a **PDF summary** built from real activity:
+
+- 📌 the week in a few plain sentences, with a reliability score;
+- 📊 charts: scheduled runs per day, reliability trend, problems raised and solved, work time and tokens;
+- 🧩 causes grouped into families, each explained without jargon;
+- 🛡️ an honest answer to "will it come back?": protected, fixed, to be confirmed, may return, or waiting for you;
+- 👥 agents that had problems, agents that had none, agents not used;
+- 🚀 what depends on you, and next week's priorities.
+
+The IT agent must now record a **prevention** before closing a ticket. Build it any time with `python3 incidents.py rapport-pdf` (needs Google Chrome). With email enabled in Settings (`gog` CLI), it is sent as an attachment every Friday at 17:00.
+
+### 🐞 IT desk: failures become tickets
+
+<img src="docs/itdesk-window.png" alt="IT desk with indicators, run checks and tickets" width="100%">
+
+Every scheduled run is checked. A failure opens a ticket, your IT agent diagnoses and traces each step, and a ticket closes by itself when the next run succeeds. Stale browser locks are cleaned automatically.
+
+### 🏛️ Committee meetings: you decide
+
+<img src="docs/committee-window.png" alt="Meeting room with agenda, two options and a recommendation" width="100%">
+
+An objective, an agenda, expert positions, an open debate, then **options with a recommendation**. Each decision becomes an action plan (who, what, when, indicator) and a written report. Send a manager out to fetch another, listen with one voice per agent, or let a manager consult a team member in a live aside.
+
+### 🧑‍💼 Human Resources, as a conversation
+
+<img src="docs/hr-window.png" alt="Human resources page: chat with the CEO, suggestions and staff on the side" width="100%">
+
+**Redesigned**: a clean chat with your CEO in the middle, key figures on top, suggestions and the whole staff in a side panel you can fold. Hire, replace or remove in one confirmed click; removal is reversible and folders are kept.
+
+### 📁 Deliverables library
+
+<img src="docs/deliverables-window.png" alt="Deliverables grouped by department, as thumbnails" width="100%">
+
+Every video, image, audio file and document your agents produce, by department, as thumbnails or a list.
+
+### Also new
 
 | New | What you get |
 |---|---|
-| 🧑‍💼 **Human Resources** | See who works, who is rarely used and who is struggling. Suggestions from real activity. Talk to your CEO about hiring only, then confirm: agents are added or removed in one click (removal is reversible, folders are kept). |
-| 🏛️ **Real committee meetings** | Objective, agenda, expert positions, open debate, options with a recommendation. **You decide.** Each decision becomes an action plan (who, what, when, indicator) and a written report. |
-| 📞 **Live asides** | In any conversation, a manager can consult a team member, show you the question and the answer, report back, and suggest a larger meeting. |
-| 🎙️ **Join, leave, listen** | Send a manager out to fetch another, step in at any time, follow the transcript or listen with one voice per agent. |
-| 🤝 **One-to-one that stays private** | Nothing is escalated until you press **Validate the mission**; then the manager and CEO get the brief. |
-| 🐞 **IT desk** | Failures become tickets, handled by the IT agent of your choice, with optional email follow-up and a weekly report (needs the `gog` CLI). Stale browser locks are cleaned automatically. |
-| 📁 **Deliverables library** | Every video, image, audio file and document your agents produce, by department, as thumbnails or a list. |
-| 🧩 **Extensions** | MCP servers, accounts, browsers and plugins with their **observed** status, also shown on each agent profile. |
-| 📓 **Work journal** | Every conversation, automation and delegated task of an agent, readable from its profile; exchanges are copied to its OpenClaw main session. |
+| 🧩 **Extensions** | MCP servers, accounts, browsers and plugins with their **observed** status, also on each agent profile. ElevenLabs is now detected. |
+| 🤝 **One-to-one that stays private** | Nothing is escalated until you press **Validate the mission**. |
+| 📓 **Work journal** | Every conversation, automation and delegated task of an agent, readable from its profile. |
 | ⚙️ **Settings** | Agency name, meeting length, speaking time, periodic meetings, IT agent and report email. |
 | ✨ **Cleaner chat** | Bold text and headings rendered properly, clearer buttons, a sidebar that stays on every page. |
 

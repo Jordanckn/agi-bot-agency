@@ -252,6 +252,8 @@ Ta mission de responsable IT :
 4. Termine par le statut exact : « corrigé » (correctif appliqué, la surveillance confirmera à la prochaine exécution réussie),
    « résolu » (vérifié de tes yeux, preuve à l'appui), ou « bloqué » (il faut Owner : dis précisément quoi).
 5. Réponds en 5 lignes : cause, correctif, relance, vérification, ce qui reste à faire.
+Prévention obligatoire pour « corrigé » ou « résolu » : --prevention "ce qui empêchera la panne de revenir" (garde-fou ajouté,
+consigne modifiée, horaire étalé…). S'il n'y en a pas, écris pourquoi et ce qu'il faudrait : ne fais pas semblant.
 Rien n'est publié, envoyé, supprimé ou dépensé pour réparer ; aucune habilitation, aucun compte ni secret n'est modifié.""" %
             dict(t, it=IT, proc=os.path.join(HERE, "PROCESS-IT.md"), cli=CLI, job=t.get("job") or "—", run=t.get("run") or "—"))
 
@@ -400,19 +402,24 @@ def _rows(pairs):
         '<td style="padding:7px 10px;border-bottom:1px solid #eef1f6">%s</td></tr>' % (_e(k), v) for k, v in pairs if v)
 
 
+def demande_owner(t):
+    """Ce que le propriétaire doit faire : le texte du dernier passage au statut « bloqué » (pas la ligne du mail)."""
+    last = next((h["texte"] for h in reversed(t["historique"]) if h["texte"].startswith("Statut « bloqué »")), t["erreur"])
+    return last.replace("Statut « bloqué ». ", "")
+
+
 def ticket_html(t):
     _, title = roles()
     agent = "%s (%s)" % (title.get(t["agent"], t["agent"]), t["agent"])
     bloc = ""
     if t["statut"] == "bloqué":
-        last = next((h["texte"] for h in reversed(t["historique"]) if "bloqué" in h["texte"]), "")
         bloc = ('<div style="margin:0 0 16px;padding:12px 14px;border-left:4px solid #d93025;background:#fdecea;border-radius:6px">'
-                '<b>Ce que tu dois faire :</b><br>%s</div>' % _e(last.replace("Statut « bloqué ». ", "")))
+                '<b>Ce que tu dois faire :</b><br>%s</div>' % _e(demande_owner(t)))
     info = _rows([("Statut", _badge(t["statut"], COULEUR.get(t["statut"], "#5f6368"))), ("Gravité", _badge(t["gravite"], GRAV.get(t["gravite"], "#5f6368"))),
                   ("Agent concerné", _e(agent)), ("Pôle", _e(t.get("pole"))), ("Demande / tâche", _e(t["demande"])), ("Type de problème", _e(t["categorie"])),
                   ("Erreur constatée", _e(t["erreur"])), ("Occurrences", str(t["occurrences"])), ("Ouvert le", _d(t["ouvert"])), ("Dernier échec", _d(t["derniere"])),
                   ("Assigné à", _e("Owner" if t["assigne"] == "Owner" else "Pôle IT")), ("Cause identifiée", _e(t.get("cause"))),
-                  ("Correctif appliqué", _e(t.get("correctif"))), ("Vérification", _e(t.get("verification"))), ("Résolu le", _d(t.get("resolu")) if t.get("resolu") else "")])
+                  ("Correctif appliqué", _e(t.get("correctif"))), ("Vérification", _e(t.get("verification"))), ("Pour l'avenir", _e(t.get("prevention"))), ("Résolu le", _d(t.get("resolu")) if t.get("resolu") else "")])
     hist = "".join('<tr><td style="padding:6px 8px;color:#5f6b7f;white-space:nowrap;vertical-align:top;font-size:12px">%s</td>'
                    '<td style="padding:6px 8px;font-size:12px;vertical-align:top"><b>%s</b></td><td style="padding:6px 8px;font-size:13px">%s</td></tr>'
                    % (_d(h["at"]), _e(h["qui"]), _e(h["texte"][:500])) for h in t["historique"][-12:])
@@ -449,7 +456,7 @@ def bilan_html(jours=7):
     who = lambda t: _e(title.get(t["agent"], t["agent"]))
     st = lambda t: _badge(t["statut"], COULEUR.get(t["statut"], "#5f6368"))
     corps += table("À débloquer par toi", bloques, [("Ticket", lambda t: "<b>%s</b>" % t["id"]), ("Agent", who), ("Tâche", lambda t: _e(t["demande"])),
-                   ("Action attendue", lambda t: _e(next((h["texte"] for h in reversed(t["historique"]) if "bloqué" in h["texte"]), "")[:300]))])
+                   ("Action attendue", lambda t: _e(demande_owner(t)[:300]))])
     corps += table("Résolus cette semaine", res, [("Ticket", lambda t: "<b>%s</b>" % t["id"]), ("Agent", who), ("Tâche", lambda t: _e(t["demande"])),
                    ("Cause", lambda t: _e(t.get("cause") or "—")), ("Correctif / vérification", lambda t: _e((t.get("correctif") or t.get("verification") or "—")[:300]))])
     corps += table("Encore ouverts", [t for t in ouverts if t["statut"] != "bloqué"], [("Ticket", lambda t: "<b>%s</b>" % t["id"]), ("Statut", st),
@@ -475,11 +482,13 @@ def _gog_env():
     return env
 
 
-def _send(subject, html, thread=None):
+def _send(subject, html, thread=None, attach=None):
     cmd = _gog() + ["gmail", "send", "--json", "--to", MAIL_TO, "--subject", subject, "--body-html", html,
                  "--body", "Version HTML uniquement : ouvre ce mail dans Gmail."]
     if thread:
         cmd += ["--thread-id", thread]
+    if attach:
+        cmd += ["--attach", attach]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, env=_gog_env())
     if r.returncode:
         raise RuntimeError(clean(r.stderr or r.stdout, 300))
@@ -494,7 +503,7 @@ def _send(subject, html, thread=None):
 def mail_tick():
     if not MAILS:
         return
-    """Envoie un mail pour chaque ticket nouveau ou dont le statut a changé, puis le bilan du vendredi."""
+    """Envoie un mail pour chaque ticket nouveau ou dont le statut a changé, puis le rapport PDF de fin de semaine."""
     with Store() as d:
         if "mails" not in d:   # mise en service : les tickets existants ne sont pas renvoyés un par un
             d["mails"] = {"depuis": now()}
@@ -520,7 +529,12 @@ def mail_tick():
         due = lt.tm_wday == BILAN_JOUR and lt.tm_hour >= BILAN_HEURE and d["mails"].get("bilan") != week
     if due:
         try:
-            _send("[IT] Bilan hebdomadaire des tickets — semaine %s" % time.strftime("%V/%Y", lt), bilan_html())
+            try:
+                import rapport_it
+                rapport_it.envoyer()
+            except Exception as e:       # sans PDF, le bilan part quand même
+                sys.stderr.write("rapport PDF : %s\n" % e)
+                _send("[IT] Bilan hebdomadaire des tickets — semaine %s" % time.strftime("%V/%Y", lt), bilan_html())
             with Store() as d:
                 d["mails"]["bilan"] = week
         except Exception as e:
@@ -590,9 +604,12 @@ AIDE = """Suivi des bugs — commandes (toute action est horodatée et signée) 
   %(c)s voir BUG-0001                          détail et historique
   %(c)s note BUG-0001 --par <ton id> --texte "…"     tracer une étape (diagnostic, test, relance…)
   %(c)s statut BUG-0001 <en cours|corrigé|résolu|bloqué> --par <ton id> --texte "…"
-        [--cause "…"] [--correctif "…"] [--verification "…"]
-     corrigé exige --correctif ; résolu exige --verification ; bloqué exige --texte (ce que Owner doit faire)
-  %(c)s rapport [--jours 7]                    rapport (Markdown) pour le CEO et Owner""" % {"c": CLI}
+        [--cause "…"] [--correctif "…"] [--verification "…"] [--prevention "…"] [--famille <nom>]
+     corrigé exige --correctif ; résolu exige --verification ; les deux exigent --prevention (ce qui évitera le retour) ;
+     bloqué exige --texte (ce que le propriétaire doit faire)
+  %(c)s rapport [--jours 7]                    rapport (Markdown) pour le CEO et le propriétaire
+  %(c)s prevention BUG-0001 --par <ton id> --texte "…" [--famille <nom>]   ce qui évitera le retour (sans changer le statut)
+  %(c)s rapport-pdf                            rapport hebdomadaire PDF (courbes, causes, prévention)""" % {"c": CLI}
 
 
 def _arg(argv, name, default=""):
@@ -631,6 +648,9 @@ def cli(argv):
         return
     if cmd == "rapport":
         return print(rapport(int(_arg(argv, "--jours", "7"))))
+    if cmd == "rapport-pdf":
+        import rapport_it
+        return print(rapport_it.generer(int(_arg(argv, "--jours", "7")))[0])
     if cmd == "bilan-mail":
         _send("[IT] Bilan des tickets — %s" % time.strftime("%d/%m/%Y"), bilan_html(int(_arg(argv, "--jours", "7"))))
         return print("Bilan envoyé à " + MAIL_TO)
@@ -647,11 +667,18 @@ def cli(argv):
             if not texte:
                 raise SystemExit("--texte obligatoire.")
             log(t, par, texte)
+        elif cmd == "prevention":
+            if not texte:
+                raise SystemExit("--texte obligatoire : qu'est-ce qui empêchera la panne de revenir ?")
+            t["prevention"] = texte[:800]
+            if _arg(argv, "--famille"):
+                t["famille"] = clean(_arg(argv, "--famille"), 30)
+            log(t, par, "Prévention : " + texte)
         elif cmd == "statut":
             st = argv[2] if len(argv) > 2 else ""
             if st not in ("en cours", "corrigé", "résolu", "bloqué"):
                 raise SystemExit("Statut possible : en cours, corrigé, résolu, bloqué.")
-            for k in ("cause", "correctif", "verification"):
+            for k in ("cause", "correctif", "verification", "prevention", "famille"):
                 v = clean(_arg(argv, "--" + k), 800)
                 if v:
                     t[k] = v
@@ -659,6 +686,8 @@ def cli(argv):
                 raise SystemExit("--correctif obligatoire : qu'as-tu changé (fichier, réglage, sauvegarde) ?")
             if st == "résolu" and not t["verification"]:
                 raise SystemExit("--verification obligatoire : quelle preuve montre que ça marche ?")
+            if st in ("corrigé", "résolu") and not t.get("prevention"):
+                raise SystemExit("--prevention obligatoire : qu'est-ce qui empêchera cette panne de revenir ? (sinon, dis pourquoi rien n'est possible)")
             if st == "bloqué" and not texte:
                 raise SystemExit("--texte obligatoire : que doit faire Owner, précisément ?")
             t["statut"] = st

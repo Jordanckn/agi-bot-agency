@@ -14,7 +14,7 @@ def _env():
         with open(os.path.join(HOME, ".env")) as f:
             for line in f:
                 k, _, v = line.strip().partition("=")
-                if k.startswith(("GOG_", "HEYGEN_")):
+                if k.startswith(("GOG_", "HEYGEN_", "ELEVENLABS_")):
                     e[k] = v.strip().strip("\"'")
     except OSError:
         pass
@@ -126,6 +126,13 @@ def check_accounts(cfg):
             r = _run([gog, "-a", mail, "--no-input", "gmail", "search", "newer_than:7d", "--max", "1", "--json"], 40)
             out.append(item("Comptes", "Gmail · " + mail, "mail.google.com", "ok" if not r.returncode else "warn",
                             "Lecture vérifiée." if not r.returncode else "Accès Gmail non vérifié.", "Agents qui utilisent gog"))
+    k11 = env.get("ELEVENLABS_API_KEY")
+    if k11:
+        try:
+            urllib.request.urlopen(urllib.request.Request("https://api.elevenlabs.io/v1/voices?page_size=1", headers={"xi-api-key": k11}), timeout=30).read()
+            out.append(item("Comptes", "ElevenLabs (voix off)", "elevenlabs.io", "ok", "Clé valide.", "Agents vidéo"))
+        except Exception:
+            out.append(item("Comptes", "ElevenLabs (voix off)", "elevenlabs.io", "warn", "Clé présente, accès non vérifié.", "Agents vidéo"))
     key = env.get("HEYGEN_API_KEY")
     if key:
         try:

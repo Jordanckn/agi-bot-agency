@@ -377,8 +377,8 @@ document.addEventListener("click",e=>{const p=document.getElementById("livp");if
 queueMicrotask(()=>{const b=el("button","");b.id="navset";b.append(icon("gear"),el("span","","Paramètres"));b.title="Paramètres";b.setAttribute("aria-label","Paramètres");b.style.marginTop="auto";b.onclick=()=>openPage("navset","/parametres");document.getElementById("nav").append(b)});
 // nom du QG et de l'agence, réglables dans Paramètres
 {const st=document.createElement("style");st.textContent="nav{height:100vh;overflow-y:auto;box-sizing:border-box}nav>*{flex:none}#navset{position:sticky;bottom:-18px;margin-bottom:-18px;padding-bottom:16px;background:var(--card);border-top:1px solid var(--line);border-radius:0}#navset.on{background:#2a3242}#navset em{font-style:normal;width:18px;text-align:center}";document.head.append(st)}
-// le formulaire de recrutement s'ajuste à son contenu
-setInterval(()=>{const f=document.getElementById("recru"),d=f&&f.offsetParent&&f.contentDocument;if(d&&d.body){const h=(d.querySelector("main")||d.body).scrollHeight+24;if(Math.abs(h-parseInt(f.style.height))>4)f.style.height=h+"px"}},600);
+// la page RH occupe toute la hauteur, comme une conversation
+{const st=document.createElement("style");st.textContent="#recru{height:calc(100vh - 112px)!important;min-height:460px}body:has(section[data-v=soon].on) #zoom,body:has(section[data-v=soon].on) #winbtn,body:has(section[data-v=soon].on) #tbtn{display:none!important}section[data-v=soon]{margin-top:10px}";document.head.append(st)}
 function appliquerNoms(r){if(r.nom_agence){QG.agency=r.nom_agence;const t=document.querySelector("#signal b");if(t)t.textContent=r.nom_agence}const n=r.nom_qg||QG.agency,t=document.querySelector("#nav>b");if(t)t.textContent=n;document.title=n+" · AGI-BOT"}
 fetch("/reglages.json",{cache:"no-store"}).then(r=>r.json()).then(r=>addEventListener("load",()=>appliquerNoms(r),{once:true})||document.readyState==="complete"&&appliquerNoms(r)).catch(()=>{});
 show(VIEWS.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):"tour");
