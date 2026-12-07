@@ -13,7 +13,7 @@ function group(c){if(mode.value==="folder")return(data.folders.find(f=>f.id===c.
  if(mode.value==="year")return String(d.getFullYear());if(mode.value==="month")return f({month:"long",year:"numeric"});
  if(mode.value==="week"){d.setDate(d.getDate()-(d.getDay()+6)%7);return"Semaine du "+f({day:"numeric",month:"long"})}
  return n<=0?"Aujourd'hui":n===1?"Hier":n<=7?"7 derniers jours":n<=30?"30 derniers jours":f({month:"long",year:"numeric"})}
-function row(c){const line=make("div","frow"+(open===c.id?" on":"")),b=make("button","ftitle",c.title),more=make("button","fmore","⋯");b.title=c.title+" · "+c.type;b.onclick=e=>{if(!e.ctrlKey)read(c)};
+function row(c){const line=make("div","frow"+(open===c.id?" on":"")),b=make("button","ftitle",(c.busy?"● ":"")+c.title),more=make("button","fmore","⋯");b.title=c.title+" · "+c.type;b.onclick=e=>{if(!e.ctrlKey)read(c)};
  more.setAttribute("aria-label","Options de « "+c.title+" »");more.onclick=e=>{e.stopPropagation();options(c,more)};line.append(b,more);
  // clic droit (ou Ctrl+clic) sur la ligne : le même menu, à l'endroit du curseur
  line.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();options(c,{getBoundingClientRect:()=>({left:Math.min(e.clientX,innerWidth-220),bottom:e.clientY})})};
@@ -35,7 +35,7 @@ function rename(c){menu.replaceChildren();const i=make("input"),ok=make("button"
  const go=()=>{if(i.value.trim()){menu.hidden=true;post({kind:"rename",id:c.id,text:i.value.trim()})}};ok.onclick=go;i.onkeydown=e=>{if(e.key==="Enter")go()};menu.append(i,ok);i.focus();i.select()}
 // même écran pour tout : les bots en haut, le fil en dessous
 async function read(c){if(await post({kind:"open",id:c.id})){open=c.id;setTo("");draw();now()}}
-fresh.onclick=async()=>{if(await post({kind:"new"})){open=null;draw();D.meeting.current=null;setTo(CEO);now()}};
+fresh.onclick=async()=>{if(await post({kind:"new"})){open=null;draw();D.meeting.current=null;setTo("equipe");now()}};
 async function now(){try{const d=await(await fetch("/api",{cache:"no-store"})).json();D.meeting=d.meeting;renderMeeting(D)}catch(_){}}
 async function load(){if(!document.body.classList.contains("fullchat")){menu.hidden=true;return}
  open=D&&D.meeting.current?D.meeting.current.id:null;

@@ -94,10 +94,22 @@ INBOX, HURRY = [], threading.Event()   # interventions de {OWNER} pendant que le
 def path(mid):
     return os.path.join(DIR, mid + ".json")
 
+def _remplir(o):
+    """Remplace {OWNER} et {AGENCY} sans recréer les listes ni les dictionnaires : les références en cours restent valables."""
+    if isinstance(o, str):
+        return o.replace("{OWNER}", OWNER).replace("{AGENCY}", AGENCY)
+    if isinstance(o, dict):
+        for k in list(o):
+            o[k] = _remplir(o[k])
+    elif isinstance(o, list):
+        o[:] = [_remplir(x) for x in o]
+    return o
+
 def save(m):
     with lock:
         for k in list(m):
-            m[k] = json.loads(json.dumps(m[k], ensure_ascii=False).replace("{OWNER}", OWNER).replace("{AGENCY}", AGENCY)) if k != "messages" else m[k]
+            if k != "messages":
+                m[k] = _remplir(m[k])
         with open(path(m["id"]) + ".tmp", "w") as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         os.replace(path(m["id"]) + ".tmp", path(m["id"]))
@@ -138,19 +150,26 @@ def say(m, who, text, **extra):
         pass   # la copie vers OpenClaw ne doit jamais bloquer la discussion
 
 
+def _copier(agent, texte):
+    trace_qg.note(agent, _remplir(texte))
+
+
 def mirror(m, who, text, extra):
     """Tête-à-tête et apartés recopiés dans la page OpenClaw de l'agent concerné."""
     if who in ("Owner", "système") or not known(who):
         return
     stamp = time.strftime("%d/%m %H:%M")
+    if extra.get("kind") == "rapport":
+        _copier(who, "**📄 Résumé remis à {OWNER} — QG, %s** (%s)\n\n%s" % (stamp, extra["rapport"].get("nom"), text))
+        return
     if extra.get("kind") == "reponse":
         boss = extra.get("to")
         q = next((x["text"] for x in reversed(m["messages"][:-1]) if x.get("kind") == "consulte" and x.get("to") == who), "")
-        trace_qg.note(who, "**📞 Consultation par %s — QG, %s**\n\n**Question :** %s\n\n**Ma réponse :** %s" % (label(boss), stamp, q, text))
-        trace_qg.note(boss, "**📞 J'ai consulté %s — QG, %s**\n\n**Ma question :** %s\n\n**Sa réponse :** %s" % (label(who), stamp, q, text))
+        _copier(who, "**📞 Consultation par %s — QG, %s**\n\n**Question :** %s\n\n**Ma réponse :** %s" % (label(boss), stamp, q, text))
+        _copier(boss, "**📞 J'ai consulté %s — QG, %s**\n\n**Ma question :** %s\n\n**Sa réponse :** %s" % (label(who), stamp, q, text))
     elif m.get("private") and not extra.get("kind"):
         q = next((x["text"] for x in reversed(m["messages"][:-1]) if x["who"] == "Owner"), "")
-        trace_qg.note(who, "**💬 Conversation avec {OWNER} — QG, %s**\n\n**{OWNER} :** %s\n\n**Ma réponse :** %s" % (stamp, q, text))
+        _copier(who, "**💬 Conversation avec {OWNER} — QG, %s**\n\n**{OWNER} :** %s\n\n**Ma réponse :** %s" % (stamp, q, text))
 
 def texts(o):
     if isinstance(o, dict):
@@ -251,37 +270,68 @@ def workspace(a):
         return ""
 
 def notify_boss(m, a, brief):
-    """Mission validée par {OWNER} à la fin d'un tête-à-tête : le responsable direct (et le CEO en copie) reçoit le brief."""
+    """Mission validée par {OWNER} à la fin d'un tête-à-tête : le responsable direct (et le CEO en copie) reçoit le brief.
+    Un agent privé (PERSO) garde son brief : rien n'est transmis au reste de l'agence."""
     b = boss_of(a)
     stamp = time.strftime("%d/%m/%Y %H:%M")
-    m.setdefault("missions", []).append({"agent": a, "poste": label(a), "titre": re.sub(r"\*\*|__|^\s*#+\s*|`", "", brief.strip().split("\n")[0]).strip()[:90], "details": brief[:900],
-                                         "etat": "validée par Owner", "direct": True, "boss": b or "", "at": int(time.time() * 1000)})
-    for x in [y for y in (b, CEO) if y] if b != CEO else [CEO]:
+    titre = re.sub(r"\*\*|__|^\s*#+\s*|`", "", brief.strip().split("\n")[0]).strip()[:90]
+    # la même mission (même agent, même titre) ne crée jamais une deuxième carte : on met la première à jour
+    avant = next((x for x in m.setdefault("missions", []) if x.get("direct") and x.get("agent") == a and norm(x.get("titre", "")) == norm(titre)), None)
+    fois = (avant.get("fois", 1) + 1) if avant else 1
+    if avant:
+        m["missions"].remove(avant)
+    m["missions"].append({"agent": a, "poste": label(a), "titre": titre, "details": brief[:900], "fois": fois,
+                          "etat": "validée par Owner", "direct": True, "boss": b or "", "at": int(time.time() * 1000)})
+    cibles = [a] if a == PERSO else [CEO] if b in (None, CEO) else [b, CEO]
+    for x in cibles:
         space = workspace(x)
         if not space:
             continue
         try:
             with open(os.path.join(space, "DEMANDES-DIRECTES.md"), "a") as f:
-                f.write("\n## %s — Mission validée par {OWNER} avec %s%s\n%s\nÀ faire : intègre-la au travail de l'équipe, appuie l'agent si besoin et vérifie le résultat.\n"
-                        % (stamp, label(a), "" if x == b else " (copie pour le CEO ; responsable direct : %s)" % label(b), brief[:1500]))
+                f.write("\n## %s — Mission validée par {OWNER} avec %s%s\n%s\nÀ faire : %s\n"
+                        % (stamp, label(a), "" if x in (a, b) else " (copie pour le CEO ; responsable direct : %s)" % label(b), brief[:1500],
+                           "réalise-la dans ton périmètre." if x == a else "intègre-la au travail de l'équipe, appuie l'agent si besoin et vérifie le résultat."))
         except OSError:
             pass
     return b
 
+
 def validate_brief(m, a):
-    """Owner clique « Valider la mission » : l'agent rédige le brief de ce qu'il a compris, puis son responsable est informé."""
+    """Owner clique « Valider la mission » : l'agent rédige le brief, son responsable est informé, puis l'agent RÉALISE la mission."""
     m["status"], m["speaker"] = "en cours", a
     save(m)
     try:
         brief = ask(a, m["id"], "Owner vient de VALIDER la mission dont vous avez parlé. Échanges :\n%s\n\nRédige le brief de mission tel que tu l'as compris, "
                     "en français, 8 lignes maximum : 1re ligne = titre court de la mission ; puis Objectif, Livrable attendu, Échéance, "
-                    "Premières étapes, Points que {OWNER} devra valider. Ce brief sera transmis à ton responsable. N'invente rien qui n'a pas été dit."
+                    "Premières étapes, Points que {OWNER} devra valider. N'exécute rien pour ce message. N'invente rien qui n'a pas été dit."
                     % transcript(m), 600).strip()
         say(m, a, brief)
         b = notify_boss(m, a, brief)
-        say(m, "système", "Mission validée : %s a reçu le brief%s." % (label(b) if b else "le CEO", "" if b in (None, CEO) else " (CEO en copie)"))
+        suite = "" if a == PERSO else " %s a reçu le brief%s." % (label(b) if b else "Le CEO", "" if b in (None, CEO) else " (CEO en copie)")
+        say(m, "système", "Mission validée.%s %s se met au travail maintenant et te rend compte ici." % (suite, label(a)))
     except Exception as e:
         say(m, "système", "%s n'a pas pu rédiger le brief : %s" % (label(a), str(e)[:200]))
+        m["speaker"], m["status"] = "", "à toi"
+        return save(m)
+    x = m["missions"][-1]
+    x["etat"] = "en cours"
+    save(m)
+    try:
+        out = ask(a, m["id"] + "-mission", "Mission VALIDÉE par {OWNER}, à réaliser maintenant :\n%s\n\nContexte :\n%s\n\nRéalise-la dans ton périmètre, avec tes outils%s. "
+                  "Cette validation n'ajoute AUCUNE autorisation : tes règles, limites et validations restent ; toute publication, candidature, envoi nouveau, "
+                  "engagement ou dépense non déjà autorisé reste à valider. Ne présente rien comme fait sans preuve. Réponds en français : fait / non fait / bloqué, "
+                  "chemins des fichiers produits ou modifiés, et ce que {OWNER} doit encore décider."
+                  % (brief, transcript(m)[-3500:], " et ton équipe" if team(a) else ""), 1500)
+        x["etat"] = "compte rendu reçu"
+        converse(m, a, out, 2500)
+    except Exception as e:
+        if str(e) == "réponse vide":
+            x["etat"] = "confiée à l'équipe"
+            say(m, "système", "%s a confié le travail, qui continue en arrière-plan. Vérifie les livrables avant de le considérer fait." % label(a))
+        else:
+            x["etat"] = "échec"
+            say(m, "système", "%s n'a pas pu réaliser la mission : %s" % (label(a), str(e)[:200]))
     m["speaker"], m["status"] = "", "à toi"
     save(m)
 
@@ -496,8 +546,15 @@ def status_of(agent):
     return "\n".join(out) or "aucune mission programmée"
 
 def ask_one(m, a, act=False, req=None):
+    import pole
     m["status"], m["speaker"] = "en cours", a
     save(m)
+    voulu = next((x["text"] for x in reversed(m["messages"]) if x["who"] == "Owner"), "")
+    if pole.chef(a) and pole.demande(voulu):
+        pole.produire(m, a, voulu)
+        m["speaker"], m["status"] = "", "à toi"
+        save(m)
+        return
     compact(m)
     try:
         if act:
@@ -514,8 +571,9 @@ def ask_one(m, a, act=False, req=None):
                "Personne d'autre n'est prévenu pendant la discussion : ne dis pas que tu informes ton responsable ou le CEO. "
                "Quand {OWNER} validera la mission avec son bouton, ton responsable recevra le brief." % label(a))
         plan = "(sans objet : recherche d'emploi personnelle de {OWNER})" if a == PERSO else PLAN
-        answer = ask(a, m["id"], "%s\nPlan stratégique : %s\nÉchanges :\n%s\n\n%s %s%s"
-                     % (head, plan, transcript(m), who, tail, team_rule(a)), 900 if act else 600)
+        answer = ask(a, m["id"], "%s\nPlan stratégique : %s\nÉchanges :\n%s\n\n%s %s%s%s"
+                     % (head, plan, transcript(m), who, tail, equipe_rule() if (m.get("equipe") and a == CEO) else team_rule(a), pole.contexte(a)),
+                     900 if act else 600)
         speak(m, a, answer)
     except Exception as e:
         say(m, "système", "%s n'a pas pu répondre : %s" % (label(a), str(e)[:200]))
@@ -554,6 +612,15 @@ def team_rule(a):
             "et te rapporte sa réponse, que tu restitueras." % "; ".join("%s (%s)" % (p, r) for _, p, r in t))
 
 
+def equipe_rule():
+    """Conversation « Toute l'équipe » : le CEO répond d'une seule voix, après avoir consulté les pôles concernés."""
+    return ("\n\nMODE « TOUTE L'ÉQUIPE » : {OWNER} parle à l'ensemble de l'agence comme à un seul interlocuteur ; tu es cette voix unique. "
+            "Pôles joignables : %s. Si la question touche un ou plusieurs pôles, CONSULTE-LES avant de répondre : une phrase naturelle, "
+            "puis une ligne exactement « CONSULTER : <pôle> | <ta question précise> » par pôle (4 lignes maximum, uniquement les pôles vraiment concernés). "
+            "Ensuite réponds en une seule voix, en nommant brièvement qui t'a apporté quoi. Si la question est générale, réponds directement sans consulter."
+            % ", ".join(NAMES[x] for x in MANAGERS))
+
+
 def member(a, name):
     """Retrouve un collaborateur de a (ou tout employé, ou un pôle) à partir de son nom de poste."""
     n = norm(name)
@@ -568,7 +635,22 @@ def member(a, name):
     return None
 
 
+RAPPORT = re.compile(r"^[ \t*_]*RAPPORT[ \t*_]*:[ \t*_]*(.+?)[ \t*_]*$", re.M)
+
+
 def speak(m, a, out, limit=1500, table=False):
+    """Publie la parole de a ; s'il annonce un rapport, le QG fabrique ensuite le PDF."""
+    import pole
+    voulu = RAPPORT.findall(out)
+    if voulu and pole.chef(a):
+        reste = RAPPORT.sub("", out).strip()
+        body = converse(m, a, reste, limit, table) if reste else ""
+        pole.produire(m, a, voulu[0])
+        return body or "Résumé remis."
+    return converse(m, a, out, limit, table)
+
+
+def converse(m, a, out, limit=1500, table=False):
     """Publie la parole de a ; s'il demande à consulter son équipe, fait l'aller-retour puis le laisse restituer."""
     asks = CONSULT.findall(out)
     body = PROPOSE.sub("", CONSULT.sub("", out)).strip()
@@ -579,7 +661,7 @@ def speak(m, a, out, limit=1500, table=False):
         return body
     say(m, a, body[:limit] or "Je pose la question à mon équipe, je reviens tout de suite.")
     got = []
-    for name, q in asks[:2]:
+    for name, q in asks[:4 if m.get("equipe") and a == CEO else 2]:
         e = member(a, name)
         if not e or e == a:
             say(m, "système", "%s ne trouve pas « %s » dans son équipe." % (label(a), name[:60]))
@@ -611,8 +693,12 @@ def speak(m, a, out, limit=1500, table=False):
                "serait VRAIMENT utile pour avancer, propose-la en une phrase et ajoute une dernière ligne exactement "
                "« PROPOSITION : réunion avec <postes ou pôles> » ; sinon n'en propose pas. 110 mots maximum. N'utilise aucun outil."
                % (RULES, transcript(m), "\n".join(got), "la table" if table else "Owner", ", ".join(NAMES[x] for x in others)), SPEAK + 60, grace=30)
-    body = PROPOSE.sub("", CONSULT.sub("", back)).strip()
+    voulu = RAPPORT.findall(back)
+    body = RAPPORT.sub("", PROPOSE.sub("", CONSULT.sub("", back))).strip()
     say(m, a, body[:limit])
+    if voulu:
+        import pole
+        pole.produire(m, a, voulu[0])
     propose(m, a, PROPOSE.findall(back))
     return body
 
@@ -740,8 +826,9 @@ def turn_of(m, a, task, words, limit=None):
     p = m["agenda"][m["point"]] if m.get("agenda") and m["point"] < len(m["agenda"]) else None
     ctx = ("Objectif de la réunion : %s\nPoint %d/%d en cours : %s (%s) — %s\n" % (m.get("objectif", ""), m["point"] + 1, len(m["agenda"]), p["titre"], p["type"], p["question"])) if p else ""
     try:
-        out = ask(a, m["id"], "%s\nPlan stratégique : %s\n%sÉchanges jusqu'ici :\n%s\n\n%s %s %d mots maximum. %s%s"
-                  % (RULES, PLAN, ctx, transcript(m), ROLE % label(a), task, words, TAGS, team_rule(a)),
+        import pole
+        out = ask(a, m["id"], "%s\nPlan stratégique : %s\n%sÉchanges jusqu'ici :\n%s\n\n%s %s %d mots maximum. %s%s%s"
+                  % (RULES, PLAN, ctx, transcript(m), ROLE % label(a), task, words, TAGS, team_rule(a), pole.contexte(a)),
                   int(limit or SPEAK), grace=20)
         if re.fullmatch(r"(?s)\W*(À\s*:[^\n]*\n)?\W*RAS\W*(IDÉE\s*:.*)?", out.strip()):
             return None
@@ -974,10 +1061,25 @@ YES = re.compile(r"(?i)^\W*(oui|ok|d'accord|vas-y|go|lance|bonne id[ée]e|faison
 DECIDE = re.compile(r"(?i)^\W*(je\s+)?(valide|choisis|prends|tranche pour|go pour|ok pour|on part sur)?\s*(l['’]\s*)?option\s+([A-D])\b")
 
 
+def occupe():
+    """Une autre conversation (pas forcément affichée) est-elle en train de travailler ? Les conversations sont indépendantes : on peut en changer à tout moment."""
+    limite = time.time() * 1000 - 1200000
+    for n in os.listdir(DIR):
+        if re.fullmatch(r"r-[0-9]{8}-[0-9]{6}\.json", n):
+            try:
+                with open(os.path.join(DIR, n)) as f:
+                    x = json.load(f)
+            except (OSError, ValueError):
+                continue
+            if x.get("status") in BUSY and x["messages"] and x["messages"][-1]["at"] > limite:
+                return True
+    return False
+
+
 def start(reason, origin="Owner"):
     with lock:
         cur = latest()
-        if cur and cur["status"] in BUSY:
+        if (cur and cur["status"] in BUSY) or occupe():
             raise ValueError("Une réunion est déjà en cours.")
         mid = "r-" + time.strftime("%Y%m%d-%H%M%S")
         m = {"id": mid, "reason": reason, "origin": origin, "status": "en cours", "speaker": "",
@@ -1003,6 +1105,30 @@ def action(data):
         return
     with lock:
         m = latest()
+        if kind == "rapport":
+            import pole
+            who = data.get("agent")
+            if not pole.chef(who):
+                raise ValueError("Choisis un manager.")
+            if not m or m["status"] == "terminée":
+                m = {"id": "r-" + time.strftime("%Y%m%d-%H%M%S"), "reason": "Résumé du pôle %s" % NAMES[who], "origin": "Owner", "status": "à toi",
+                     "speaker": "", "private": True, "started": int(time.time() * 1000), "messages": [], "missions": []}
+                activate(None)
+            if m["status"] in BUSY:
+                raise ValueError("Attends que les agents aient fini de parler.")
+            demande = "Fais-moi le résumé PDF de ton pôle."
+            say(m, "Owner", "@%s %s" % (label(who), demande))
+            avant = m["status"]
+            m["status"], m["speaker"] = "en cours", who
+            save(m)
+            def resumer(m=m, who=who, avant=avant):
+                pole.produire(m, who, demande)
+                m["status"] = "à toi" if avant != "à valider" else avant
+                save(m)
+            threading.Thread(target=resumer, daemon=True).start()
+            return
+        if kind == "ask" and data.get("agent") == "equipe":
+            data["agent"], data["equipe"] = CEO, True   # « Toute l'équipe » : une seule voix, le CEO, qui consulte les pôles utiles
         if kind == "ask" and text and known(data.get("agent")) and (not m or m["status"] == "terminée"):
             mid = "r-" + time.strftime("%Y%m%d-%H%M%S")
             m = {"id": mid, "reason": text, "origin": "Owner", "status": "à toi", "speaker": "", "private": True,
@@ -1012,7 +1138,9 @@ def action(data):
             raise ValueError("Attends que les agents aient fini de parler.")
         if kind == "ask" and text and known(data.get("agent")) and m["status"] in ("à toi", "à valider"):
             who = data["agent"]
-            say(m, "Owner", "@%s %s" % (label(who), text))
+            if data.get("equipe"):
+                m["equipe"] = True
+            say(m, "Owner", text if (data.get("equipe") and who == CEO) else "@%s %s" % (label(who), text))
             if not m.get("private"):
                 before = list(m.get("managers", []))
                 joined = movement(m, text, who)
@@ -1066,9 +1194,14 @@ def action(data):
             threading.Thread(target=wrap_up, args=(m,), daemon=True).start()
             return
         if kind == "brief" and m.get("private") and m["status"] == "à toi":
-            last = next((x["who"] for x in reversed(m["messages"]) if x["who"] in NAMES), None)
-            if not last or not boss_of(last):
+            last = next((x["who"] for x in reversed(m["messages"]) if known(x["who"]) and x.get("kind") not in ("consulte", "reponse")), None)
+            if not last or last == CEO:
                 raise ValueError("Aucune mission à valider dans cette conversation.")
+            dernier = next((x["at"] for x in reversed(m["messages"]) if x["who"] == "Owner"), 0)
+            if any(x.get("direct") and x.get("agent") == last and x.get("at", 0) > dernier for x in m.get("missions", [])):
+                raise ValueError("Cette mission est déjà validée. Écris un nouveau message pour en demander une autre.")
+            m["status"], m["speaker"] = "en cours", last   # visible tout de suite à l'écran
+            save(m)
             threading.Thread(target=validate_brief, args=(m, last), daemon=True).start()
             return
         if kind == "edit" and text and isinstance(data.get("index"), int) and 0 <= data["index"] < len(m["messages"]):

@@ -1,0 +1,26 @@
+{
+ "mis_a_jour": "2026-01-31T18:00:00",
+ "note": "Exemple fictif.",
+ "mrr_signe_eur": 900,
+ "objectif_mrr_eur": 5000,
+ "objectifs": {
+  "identifiees": 2000,
+  "qualifiees": 1200,
+  "contactees": 1000,
+  "reponses_positives": 80,
+  "rdv_programmes": 55,
+  "rdv_realises": 45,
+  "propositions": 30,
+  "signes": 10
+ },
+ "reel": {
+  "identifiees": 240,
+  "qualifiees": 90,
+  "contactees": 60,
+  "reponses_positives": 7,
+  "rdv_programmes": 4,
+  "rdv_realises": 3,
+  "propositions": 2,
+  "signes": 1
+ }
+}

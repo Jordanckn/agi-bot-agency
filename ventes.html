@@ -1,0 +1,67 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ventes · QG</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--card:#1b2130;--line:#252c3b;--dim:#8d96aa;--txt:#e8ecf4;--blue:#6e8bff;--green:#35c27a;--amber:#e6c34a;--grey:#3a4256}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;padding:14px;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;overflow:auto}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px}.dim{color:var(--dim);font-size:13px}.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}.sp{flex:1}
+.badge{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:12px;padding:2px 10px;color:var(--dim)}.badge.ok{color:var(--green);border-color:var(--green)}.badge.warn{color:var(--amber);border-color:var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}.wide{grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:#151a25;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi b{display:block;font-size:26px;line-height:1.15}.kpi small{color:var(--dim);font-size:12px}
+.row{display:grid;grid-template-columns:150px 1fr 110px;gap:10px;align-items:center;margin:7px 0;font-size:14px}.bar{height:10px;border-radius:5px;background:var(--grey);position:relative;overflow:hidden}.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:5px}.row span:last-child{text-align:right;color:var(--dim);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--dim);font-weight:600;font-size:12px}
+.lvl{display:grid;gap:8px}.lvl>div{border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:#151a25}.lvl b{display:block}
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;color:var(--dim);display:block}input[type=number],select{width:100%;font:inherit;color:inherit;background:#10141d;border:1px solid var(--line);border-radius:9px;padding:6px 9px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.res div{background:#151a25;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.res b{display:block;font-size:20px}
+.ph{display:flex;gap:8px;overflow:auto;padding-bottom:4px}.ph div{min-width:170px;flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#151a25}.ph .now{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}.ph small{color:var(--dim);display:block}
+pre.rap{white-space:pre-wrap;overflow-wrap:anywhere;background:#0c0f16;border:1px solid var(--line);border-radius:10px;padding:11px 13px;max-height:420px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0 0}
+.dec{border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:10px;padding:8px 12px;margin:6px 0;background:#151a25}.ko{color:#ff8d8d}#stopbtn{font:inherit;font-size:13px;font-weight:700;border-radius:18px;padding:5px 14px;cursor:pointer;color:#fff;background:#b4232c;border:1px solid #ff6b6b}#stopbtn.off{background:#1f6f45;border-color:#35c27a}#stopbtn:disabled{opacity:.5}.vide{color:var(--dim);font-style:italic}
+</style></head><body>
+<div class="top"><h1>Ventes</h1><span id="etat" class="badge"></span><button id="stopbtn" type="button" hidden></button><span class="sp"></span><span class="dim" id="but"></span></div>
+<div class="card" id="config" hidden style="margin-bottom:12px"><h2>Onglet à configurer</h2><div class="dim">Choisis ton agent commercial dans <b>Paramètres → Ventes</b> (son identifiant OpenClaw). Le QG lira ensuite les fichiers de son dossier de travail ; leurs formats sont dans le dossier <b>examples/ventes</b> du projet.</div></div>
+<div class="grid">
+ <section class="card wide"><h2>Où en est le mois</h2><div class="kpis" id="kpis"></div><div class="dim" id="note" style="margin-top:8px"></div></section>
+ <section class="card wide"><h2>Centre de décisions · ce qui attend ton arbitrage</h2><div id="decisions"></div><div class="dim" style="margin-top:6px">Ton agent commercial tient cette liste (livrables/decisions.json). Rien n'est affiché s'il n'y a rien : aucune ligne inventée.</div></section>
+ <section class="card"><h2>Tunnel de conversion : objectif et réel</h2><div id="tunnel"></div><div class="dim">Barre pleine = réel ; fond gris = objectif mensuel. « inconnu » : le chiffre n'est pas encore dans pipeline.json, aucune estimation n'est affichée.</div></section>
+ <section class="card"><h2>Simulateur commercial</h2>
+  <div class="sim"><label>Prospects contactés par mois<input id="s1" type="number" min="0" step="50" value="1000"></label>
+  <label>Taux de conversion global<select id="s2"><option value=".001">0,1 %</option><option value=".01" selected>1 %</option><option value=".02">2 %</option><option value=".03">3 %</option></select></label>
+  <label>Abonnement mensuel moyen (€ HT)<input id="s3" type="number" min="0" step="50" value="500"></label></div>
+  <div class="res"><div><small class="dim">Clients attendus</small><b id="r1"></b></div><div><small class="dim">Nouveau MRR</small><b id="r2"></b></div><div><small class="dim">Prospects pour atteindre l'objectif</small><b id="r3"></b></div><div><small class="dim">Valeur annualisée</small><b id="r4"></b></div></div>
+  <div class="dim" style="margin-top:6px">Hypothèse de calcul, pas une prévision. Le cycle de vente décale les signatures d'un mois.</div></section>
+ <section class="card"><h2>Automatisations de l'agent commercial</h2><table id="chaine"></table></section>
+ <section class="card"><h2>Niveaux d'autorisation</h2><div class="lvl">
+  <div><b>Niveau 1 · Autonomie</b><span class="dim">Recherche, qualification, audits, brouillons, tâches internes.</span></div>
+  <div><b>Niveau 2 · Mandat encadré</b><div id="mandat" class="dim"></div></div>
+  <div><b>Niveau 3 · Ta validation</b><span class="dim">Envois, publications, devis, contrats, dépenses, tarifs, nouvelles campagnes.</span></div></div></section>
+ <section class="card wide"><h2>Interrupteur de prospection</h2><div class="dim">Le bouton « Stop » crée un fichier drapeau. <b>Il n'a d'effet que sur les agents dont les consignes demandent de le vérifier.</b> Règle à copier dans leur AGENTS.md :</div><pre class="rap" id="regle"></pre></section>
+ <section class="card wide"><h2>Dossier du matin</h2><div id="rapports" class="dim"></div><pre class="rap" id="rap" hidden></pre></section>
+</div>
+<script>
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const eur=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n),num=n=>new Intl.NumberFormat("fr-FR").format(n);
+function sim(){const a=+$("s1").value||0,t=+$("s2").value,p=+$("s3").value||0,c=a*t;$("r1").textContent=num(Math.round(c*10)/10);$("r2").textContent=eur(c*p);$("r3").textContent=num(Math.ceil((+$("r3").dataset.obj||10)/t));$("r4").textContent=eur(c*p*12)}
+for(const i of["s1","s2","s3"])$(i).oninput=sim;sim();
+const when=ms=>ms?new Date(ms).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
+function draw(d){
+ const ok=!!d.agent;$("config").hidden=ok;$("stopbtn").hidden=!ok;
+ $("but").textContent="Objectif : "+d.objectif+" nouveaux clients par mois"+(ok?" · agent : "+d.nom:"");
+ {const b=$("stopbtn");b.className=d.stop?"off":"";b.textContent=d.stop?"▶ Reprendre la prospection":"■ Stop prospection";b.disabled=false;b.onclick=async()=>{b.disabled=true;await fetch("/ventes",{method:"POST",headers:{"Content-Type":"application/json","X-QG":"1"},body:JSON.stringify({kind:d.stop?"reprendre":"stop"})});load()}}
+ $("regle").textContent="Avant tout envoi de prospection, vérifie que ce fichier n'existe pas : "+(d.drapeau||"<dossier de l'agent commercial>/livrables/STOP-PROSPECTION.flag")+"\nS'il existe, n'envoie rien et signale-le.";
+ const p=d.pipeline||{},obj=Object.assign({signes:d.objectif},p.objectifs||{}),reel=p.reel||{},connu=Object.values(reel).some(v=>v!=null);
+ $("etat").textContent=connu?"Données réelles"+(p.mis_a_jour?" · "+when(Date.parse(p.mis_a_jour)||0):""):"Aucune donnée réelle encore";$("etat").className="badge "+(connu?"ok":"warn");
+ const k=(l,v,o,fmt)=>{const b=el("div","kpi");const x=el("b","",v==null?"—":fmt(v));if(v==null)x.style.color="var(--dim)";b.append(x,el("small","",l+(o!=null?" · objectif "+fmt(o):"")+(v==null?" · pas encore de donnée":"")));return b};
+ const conv=reel.contactees&&reel.signes!=null?(reel.signes/reel.contactees*100):null,pct=v=>v.toFixed(2).replace(".",",")+" %";
+ $("kpis").replaceChildren(k("Clients signés",reel.signes,obj.signes,num),k("Nouveau revenu mensuel signé",p.mrr_signe_eur,p.objectif_mrr_eur,eur),k("Prospects contactés",reel.contactees,obj.contactees,num),k("RDV réalisés",reel.rdv_realises,obj.rdv_realises,num),k("Propositions",reel.propositions,obj.propositions,num),k("Conversion globale",conv,null,pct));
+ $("note").textContent=p.note||"";
+ $("tunnel").replaceChildren(...d.etapes.map(([c,l])=>{const o=obj[c],v=reel[c],r=el("div","row"),b=el("div","bar");if(v!=null&&o)b.append(Object.assign(el("i"),{style:"width:"+Math.min(100,v/o*100)+"%"}));r.append(el("span","",l),b,el("span","",(v==null?"inconnu":num(v))+" / "+(o==null?"—":num(o))));return r}));
+ $("r3").dataset.obj=d.objectif;sim();
+ $("chaine").replaceChildren(Object.assign(el("tr"),{innerHTML:"<th>Étape</th><th>Prochaine (heure du Mac)</th><th>Dernière</th>"}),...(d.chaine.length?d.chaine:[null]).map(j=>{const r=el("tr");if(!j){const c=el("td","vide","Aucune automatisation pour cet agent.");c.colSpan=3;r.append(c);return r}
+  const s=el("td","",when(j.dernier)+(j.statut?" · "+j.statut:"")+(j.erreur?" · "+j.erreur:""));if(j.statut&&!["ok","réparée"].includes(j.statut))s.className="ko";
+  r.append(el("td","",j.nom),el("td","",j.actif?when(j.prochain):"en pause"),s);return r}));
+ $("decisions").replaceChildren(...(d.decisions.length?d.decisions.map(x=>{const b=el("div","dec");b.append(el("b","",x.type+" · "+x.titre),el("div","dim",x.detail));return b}):[el("div","vide","Aucune décision en attente.")]));
+ $("mandat").replaceChildren(...(d.mandats.length?d.mandats:["Aucun mandat enregistré (MANDATS.md)."]).map(x=>{const l=el("div","",x);l.style.marginTop="4px";return l}));
+ const R=$("rapports");if(!d.rapports.length){R.textContent="Pas encore de rapport.";$("rap").hidden=true}
+ else{R.textContent="Derniers rapports : "+d.rapports.map(r=>r.nom.replace(".md","")).join(" · ");$("rap").hidden=!d.rapport_matin;$("rap").textContent=d.rapport_matin}
+}
+async function load(){try{draw(await(await fetch("/ventes.json",{cache:"no-store"})).json())}catch(_){}}
+load();setInterval(load,15000);
+</script></body></html>

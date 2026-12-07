@@ -1,0 +1,86 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aide &amp; FAQ · QG</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--side:#151a25;--card:#1b2130;--line:#252c3b;--dim:#8d96aa;--gold:#d4a84b}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;padding:14px;background:var(--bg);color:#e8ecf4;font:15px/1.6 -apple-system,BlinkMacSystemFont,sans-serif;overflow:hidden}
+button,textarea,input{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;padding:7px 12px}button{cursor:pointer}button:hover{border-color:#4a5470}button:disabled{opacity:.45;cursor:default}
+.dim{color:var(--dim);font-size:13px}.ko{color:#ff8d8d}
+main{height:100%;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}header b{display:block;line-height:1.25}.sp{flex:1}
+.ic{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#5b64d0,#d4a84b);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:3px}.seg button{border:0;border-radius:18px;padding:6px 16px;font-size:14px}.seg button[aria-selected=true]{background:#e8ecf4;color:#10131b;font-weight:600}
+.vue{flex:1;min-height:0;display:none}.vue.on{display:flex}
+#v-chat{flex-direction:column}
+#chat{flex:1;min-height:0;overflow:auto;padding:18px 20px 8px}#chat>*{max-width:780px;margin-left:auto;margin-right:auto}
+.accueil{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}.accueil h2{margin:0;font-size:24px}.accueil .ic{width:64px;height:64px;font-size:32px}
+.idees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin-top:12px}.idees button{text-align:left;border-radius:14px;padding:11px 14px;font-size:14px}
+.line{display:flex;gap:12px;align-items:flex-start;margin-top:18px}.line.me{justify-content:flex-end}.line .ic{width:32px;height:32px;font-size:15px}.col{min-width:0;flex:0 1 auto}
+.me .col{background:#2a3350;border-radius:18px;padding:9px 15px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{font-size:13px;border-radius:16px;padding:4px 11px;background:var(--card)}
+.bas{padding:6px 20px 14px}.bas>*{max-width:780px;margin-left:auto;margin-right:auto}
+.chatbar{display:flex;align-items:flex-end;gap:6px;border:1px solid #333c52;border-radius:26px;background:var(--card);padding:8px 8px 8px 16px}.chatbar:focus-within{border-color:#5b64d0}
+.chatbar textarea{flex:1;border:0;resize:none;outline:0;padding:7px 0;max-height:170px}.rond{width:38px;height:38px;flex:none;border:0;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}#go{background:#e8ecf4;color:#10131b;font-weight:700}#mic[aria-pressed=true]{background:#7a2e35}
+.note{text-align:center;font-size:12px;color:var(--dim);margin-top:7px}
+nav{width:300px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+nav input{margin:12px 12px 4px}#liste{overflow:auto;padding:0 8px 16px}h3{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:14px 8px 4px}
+.a{display:flex;gap:9px;width:100%;text-align:left;border:0;padding:7px 9px;font-size:14px;line-height:1.35}.a.on{background:#2a3242}
+#lecture{flex:1;min-width:0;overflow:auto;padding:26px 32px 40px}#lecture>*{max-width:820px}#lecture h1{font-size:25px;margin:6px 0 4px}
+.md h4{font-size:16px;margin:20px 0 6px;color:#fff}.md p{margin:8px 0}.md ul,.md ol{margin:6px 0;padding-left:22px}.md li{margin:3px 0}.md strong{color:#fff}
+.md code{background:#252c3b;border-radius:5px;padding:1px 5px;font-size:13px}.md pre{background:#0c0f16;border:1px solid var(--line);border-radius:10px;padding:11px 13px;overflow:auto;font-size:13px}
+.md table{border-collapse:collapse;margin:8px 0;font-size:14px;display:block;overflow:auto}.md td,.md th{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}.md th{background:var(--card)}.md a{color:#9db4ff}
+.live{display:inline-block;font-size:11px;font-weight:700;color:#35c27a;border:1px solid #35c27a;border-radius:12px;padding:1px 8px}
+.wait::after{content:"";animation:d 1.2s steps(4) infinite}@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@media(max-width:820px){nav{width:220px}.idees{grid-template-columns:1fr}#lecture{padding:18px}}
+</style></head><body><main>
+<header><span class="ic" aria-hidden="true">💡</span><div><b>Aide &amp; FAQ</b><span class="dim">Guide du QG · Claude Haiku · il explique, il n'agit jamais</span></div><span class="sp"></span>
+<div class="seg" role="tablist"><button id="t-chat" role="tab" type="button">💬 Demander au Guide</button><button id="t-art" role="tab" type="button">📚 Lire les articles</button></div>
+<button id="vider" type="button" title="Effacer la discussion avec le Guide">＋ Nouvelle discussion</button></header>
+<div class="vue" id="v-chat"><div id="chat" aria-live="polite"></div>
+<div class="bas"><div id="err" class="ko" role="alert"></div><div class="chatbar"><textarea id="msg" rows="1" placeholder="Pose ta question sur le fonctionnement de l'agence…" aria-label="Question au Guide"></textarea>
+<button class="rond" id="mic" type="button" aria-pressed="false" title="Dicter" aria-label="Dicter">🎙️</button><button class="rond" id="go" type="button" title="Envoyer" aria-label="Envoyer">↑</button></div>
+<div class="note">Le Guide lit un dossier à jour à chaque question. Il peut se tromper : les faits importants se vérifient dans l'onglet concerné.</div></div></div>
+<div class="vue" id="v-art"><nav aria-label="Articles"><input id="q" type="search" placeholder="Rechercher dans les articles" aria-label="Rechercher un article"><div id="liste"></div></nav><article id="lecture"></article></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let A=[],J={messages:[],pending:false,partial:""},actif="debut",sig="",timer=0;
+// mise en forme simple et sûre : tout le texte est échappé avant d'ajouter nos balises (jamais de ** ou ## à l'écran)
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const ligne=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*\*/g,"").replace(/(^|[\s(])\*([^*\n]+)\*/g,"$1<em>$2</em>")
+ .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+function md(texte){const L=texte.split("\n");let h="",liste="",i=0;const fin=()=>{if(liste){h+="</"+liste+">";liste=""}};
+ for(;i<L.length;i++){const l=L[i];
+  if(/^\s*```/.test(l)){fin();const c=[];while(++i<L.length&&!/^\s*```/.test(L[i]))c.push(L[i]);h+="<pre>"+esc(c.join("\n"))+"</pre>";continue}
+  if(/^\s*\|.*\|\s*$/.test(l)){fin();const r=[];for(;i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]);i++)if(!/^[\s|:-]+$/.test(L[i]))r.push(L[i].trim().slice(1,-1).split("|"));i--;
+   h+="<table>"+r.map((c,n)=>"<tr>"+c.map(x=>n?"<td>"+ligne(x.trim())+"</td>":"<th>"+ligne(x.trim())+"</th>").join("")+"</tr>").join("")+"</table>";continue}
+  let m;if((m=l.match(/^\s*#{1,6}\s+(.*)/))){fin();h+="<h4>"+ligne(m[1])+"</h4>"}
+  else if((m=l.match(/^\s*[-*•]\s+(.*)/))){if(liste!=="ul"){fin();h+="<ul>";liste="ul"}h+="<li>"+ligne(m[1])+"</li>"}
+  else if((m=l.match(/^\s*(\d+)[.)]\s+(.*)/))){if(liste!=="ol"){fin();h+='<ol start="'+m[1]+'">';liste="ol"}h+="<li>"+ligne(m[2])+"</li>"}
+  else if(!l.trim()||/^\s*---+\s*$/.test(l))fin();else{fin();h+="<p>"+ligne(l.replace(/^\s*>\s?/,""))+"</p>"}}
+ fin();const d=el("div","md");d.innerHTML=h;return d}
+function onglet(v){for(const k of["chat","art"]){$("v-"+k).classList.toggle("on",k===v);$("t-"+k).setAttribute("aria-selected",k===v)}$("vider").hidden=v!=="chat";localStorage.setItem("aide-vue",v);if(v==="art")article(actif)}
+function liste(){const q=$("q").value.toLowerCase(),box=$("liste"),g={};for(const a of A)if((a.titre+" "+a.texte).toLowerCase().includes(q))(g[a.categorie]=g[a.categorie]||[]).push(a);
+ box.replaceChildren();for(const[c,l]of Object.entries(g)){box.append(el("h3","",c));for(const a of l){const b=el("button","a"+(a.id===actif?" on":""));b.type="button";b.append(el("span","",a.icone),el("span","",a.titre));b.onclick=()=>article(a.id);box.append(b)}}
+ if(!box.children.length)box.append(el("p","dim","Aucun article. Demande au Guide."))}
+function article(id){const a=A.find(x=>x.id===id)||A[0];if(!a)return;const neuf=a.id!==actif;actif=a.id;const box=$("lecture");box.replaceChildren();
+ box.append(el("div","dim",a.categorie));if(a.live)box.append(el("span","live","● Mis à jour en direct"));box.append(el("h1","",a.icone+" "+a.titre),md(a.texte));
+ const b=el("button","","💬 Poser une question sur cet article");b.style.marginTop="22px";b.onclick=()=>{onglet("chat");$("msg").value="À propos de « "+a.titre+" » : ";grandir();$("msg").focus()};box.append(b);liste();if(neuf)box.scrollTop=0}
+const IDEES=["Le pôle IT se déclenche-t-il à chaque tâche ?","Comment valider une mission ?","Qui commande qui dans l'agence ?","Qu'est-ce qui a changé récemment ?","Que dois-je faire moi-même en ce moment ?","Comment se passe une réunion, de la convocation à la mission ?"];
+function accueil(){const w=el("div","accueil");w.append(el("span","ic","💡"),el("h2","","Que veux-tu comprendre ?"),el("div","dim","Je connais le QG, les agents, leurs missions, les tâches programmées et les mises à jour."));
+ const g=el("div","idees");for(const t of IDEES){const b=el("button","",t);b.onclick=()=>envoyer(t);g.append(b)}w.append(g);return w}
+function bulle(m){const moi=m.qui==="toi",r=el("div","line"+(moi?" me":"")),c=el("div","col");if(moi){c.textContent=m.texte}else{c.append(m.texte?md(m.texte):el("div","dim wait","Je consulte le dossier de l'agence"));if(m.erreur)c.classList.add("ko");
+  const cites=A.filter(a=>m.texte&&m.texte.includes(a.titre));if(cites.length){const p=el("div","chips");for(const a of cites){const b=el("button","",a.icone+" "+a.titre);b.onclick=()=>{onglet("art");article(a.id)};p.append(b)}c.append(p)}
+  if(m.fiches&&m.fiches.length)c.append(el("div","dim","Fiches consultées : "+m.fiches.join(", ")));r.append(el("span","ic","💡"))}r.append(c);return r}
+function chat(){const k=J.messages.length+"|"+J.pending+"|"+J.partial.length+"|"+A.length;if(k===sig)return;sig=k;const box=$("chat"),bas=box.scrollHeight-box.scrollTop-box.clientHeight<90;box.replaceChildren();
+ if(!J.messages.length&&!J.pending)box.append(accueil());for(const m of J.messages)box.append(bulle(m));if(J.pending)box.append(bulle({qui:"guide",texte:J.partial}));
+ if(bas||J.pending&&!J.partial)box.scrollTop=box.scrollHeight;$("go").disabled=$("vider").disabled=J.pending}
+async function etat(){clearTimeout(timer);try{J=await(await fetch("/aide/etat",{cache:"no-store"})).json();chat()}catch(_){}if(J.pending)timer=setTimeout(etat,600)}
+async function post(b){$("err").textContent="";try{const r=await fetch("/aide",{method:"POST",headers:{"Content-Type":"application/json","X-QG":"1"},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw new Error(j.error);await etat();return true}catch(e){$("err").textContent=e.message||"Le QG ne répond pas.";return false}}
+async function envoyer(t){t=t.trim();if(!t||J.pending)return;if(await post({kind:"question",texte:t})){$("msg").value="";grandir();$("chat").scrollTop=$("chat").scrollHeight}}
+const grandir=()=>{const t=$("msg");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,170)+"px"};
+$("msg").oninput=grandir;$("msg").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();envoyer($("msg").value)}};$("go").onclick=()=>envoyer($("msg").value);
+$("vider").onclick=()=>{sig="";post({kind:"vider"})};$("t-chat").onclick=()=>onglet("chat");$("t-art").onclick=()=>onglet("art");$("q").oninput=liste;
+{const R=window.SpeechRecognition||window.webkitSpeechRecognition;let r=null;if(!R)$("mic").hidden=true;else $("mic").onclick=()=>{if(r){r.stop();return}r=new R();r.lang="fr-FR";r.interimResults=true;const avant=$("msg").value;
+ r.onresult=e=>{$("msg").value=(avant+" "+[...e.results].map(x=>x[0].transcript).join("")).trim();grandir()};r.onend=()=>{r=null;$("mic").setAttribute("aria-pressed","false")};$("mic").setAttribute("aria-pressed","true");r.start()}}
+async function charger(){try{const d=await(await fetch("/aide.json",{cache:"no-store"})).json();if(d.error)throw new Error(d.error);A=d.articles;J=d;sig="";chat();if($("v-art").classList.contains("on"))article(actif);if(J.pending)etat()}catch(e){$("err").textContent="Aide indisponible : "+e.message}}
+onglet(localStorage.getItem("aide-vue")==="art"?"art":"chat");chat();charger();
+</script></body></html>

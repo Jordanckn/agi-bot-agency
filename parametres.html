@@ -1,15 +1,41 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paramètres · QG</title><link rel="stylesheet" href="/page.css">
+<style>
+*{box-sizing:border-box}body{padding:clamp(12px,2.2vw,28px);padding-bottom:0}
+form{margin-top:18px}
+.cartes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.carte{background:#181e2c;border:1px solid #262d3d;border-radius:16px;padding:4px clamp(14px,1.6vw,22px) 8px;display:flex;flex-direction:column;container-type:inline-size}
+.carte header{display:flex;align-items:center;gap:12px;padding:14px 0 12px;border-bottom:1px solid #262d3d}
+.carte header i{flex:none;width:40px;height:40px;border-radius:12px;background:#232b40;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}
+.carte h2{margin:0;border:0;padding:0;font-size:16px}.carte header small{display:block;color:#8c96aa;font-size:13px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px 18px;align-items:center;padding:13px 0;border-bottom:1px solid #232a3a;flex:0 0 auto}.f:last-child{border:0}
+.f span{min-width:0}.f small{display:block;color:#8c96aa;font-size:13px}
+.f input[type=text],.f input[type=email],.f select{width:clamp(190px,45cqw,360px);max-width:100%}.f input[type=number]{width:110px;max-width:100%}
+.f input[type=checkbox]{appearance:none;-webkit-appearance:none;width:48px;height:28px;padding:0;border:0;border-radius:20px;background:#3a4258;position:relative;cursor:pointer;transition:background .2s}
+.f input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.f input[type=checkbox]:checked{background:#35c27a}.f input[type=checkbox]:checked::after{transform:translateX(20px)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid #7f88f0;outline-offset:2px}
+.barre{position:sticky;bottom:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px;padding:14px 0;background:#10141d;border-top:1px solid #262d3d}
+.barre button{padding:10px 26px;font-weight:600}.barre .sp{flex:1}
+@container (max-width:460px){.f{grid-template-columns:minmax(0,1fr)}.f input[type=text],.f input[type=email],.f select{width:100%}.f input[type=number]{width:140px}.f:has(input[type=checkbox]){grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:860px){.cartes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.barre button{width:100%}.barre .sp{display:none}}
+</style>
 <h1>⚙️ Paramètres</h1><div class="dim">Les réglages s'appliquent dès l'enregistrement.</div><form id="f"></form>
 <script>
 const $=id=>document.getElementById(id),make=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const GROUPES=[["Identité",[["nom_qg","Nom du QG","En haut du menu et dans l'onglet du navigateur","text"],["nom_agence","Nom de l'agence","Affiché sur la tour (vide : celui de l'assistant)","text"]]],
-["Pôle IT",[["agent_it","Identifiant de l'agent IT","Reçoit les tickets (vide : suivi seul)","text"]]],
-["Mails de suivi de l'IT",[["mails_actifs","Envoyer les mails","Tickets et bilan hebdomadaire","checkbox"],["mail_rapports","Adresse de réception","Une seule adresse","email"],["mail_compte","Compte Gmail d'envoi","Connecté avec l'outil gog","email"],["bilan_jour","Jour du bilan","",["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"]],["bilan_heure","Heure du bilan","Heure du Mac (0 à 23)","number"]]],
-["Réunions",[["reunion_minutes","Durée maximale d'une réunion","En minutes (10 à 60)","number"],["parole_secondes","Temps maximal par prise de parole","En secondes (60 à 300)","number"],["reunions_periodiques","Réunion périodique automatique","Convoquée par le CEO","checkbox"],["periode_jours","Fréquence","Tous les … jours","number"]]]];
+// l'ordre donne des rangées équilibrées sur grand écran
+const GROUPES=[["🏷️","Identité","Les noms affichés dans le QG",[["nom_qg","Nom du QG","En haut du menu et dans l'onglet du navigateur","text"],["nom_agence","Nom de l'agence","Affiché sur la tour (vide : celui de l'assistant)","text"]]],
+["🖥️","Affichage","Préférences de ce navigateur",[]],
+["🐞","Pôle IT","Qui reçoit les tickets",[["agent_it","Identifiant de l'agent IT","Vide : suivi seul, sans agent","text"]]],
+["💼","Ventes","Alimente l'onglet Ventes",[["agent_ventes","Identifiant de l'agent commercial","Vide : onglet non configuré","text"],["objectif_clients","Nouveaux clients visés par mois","","number"]]],
+["📧","Mails de suivi de l'IT","Tickets et rapport PDF de la semaine",[["mails_actifs","Envoyer les mails","Tickets et rapport hebdomadaire","checkbox"],["mail_rapports","Adresse de réception","Une seule adresse","email"],["mail_compte","Compte Gmail d'envoi","Connecté avec l'outil gog","email"],["bilan_jour","Jour du rapport","Rapport hebdomadaire en PDF",["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"]],["bilan_heure","Heure du rapport","Heure du Mac (0 à 23)","number"]]],
+["🏛️","Réunions","Durées et convocation automatique",[["reunion_minutes","Durée maximale d'une réunion","En minutes (10 à 60)","number"],["parole_secondes","Temps maximal par prise de parole","En secondes (60 à 300)","number"],["reunions_periodiques","Réunion périodique automatique","Convoquée par le CEO","checkbox"],["periode_jours","Fréquence","Tous les … jours","number"]]]];
 const inputs={};
-function field([k,label,help,type],v){const l=make("label","f"),s=make("span","",label);if(help)s.append(make("small","",help));let i;if(Array.isArray(type)){i=make("select");type.forEach((t,n)=>i.append(new Option(t,n)));i.value=v}else{i=make("input");i.type=type;if(type==="checkbox")i.checked=v;else i.value=v}inputs[k]=i;l.append(s,i);return l}
-fetch("/reglages.json",{cache:"no-store"}).then(r=>r.json()).then(r=>{for(const[t,fs]of GROUPES){const b=make("div","box");b.append(...fs.map(x=>field(x,r[x[0]])));$("f").append(make("h2","",t),b)}
- const b=make("div","box");const l=make("label","f"),s=make("span","","Affichage des livrables"),sel=make("select");s.append(make("small","","Préférence de ce navigateur"));sel.append(new Option("Vignettes","grid"),new Option("Liste","list"));sel.value=localStorage.getItem("qg-livrables-vue")||"grid";sel.onchange=()=>localStorage.setItem("qg-livrables-vue",sel.value);l.append(s,sel);b.append(l);$("f").append(make("h2","","Affichage"),b);
- const save=make("button","main","Enregistrer"),msg=make("span","dim");msg.style.marginLeft="12px";save.type="submit";const p=make("p");p.append(save,msg);$("f").append(p);
+function row(label,help,control){const l=make("label","f"),s=make("span","",label);if(help)s.append(make("small","",help));l.append(s,control);return l}
+function field([k,label,help,type],v){let i;if(Array.isArray(type)){i=make("select");type.forEach((t,n)=>i.append(new Option(t,n)));i.value=v}else{i=make("input");i.type=type;if(type==="checkbox")i.checked=v;else i.value=v}inputs[k]=i;return row(label,help,i)}
+function vue(){const sel=make("select");sel.append(new Option("Vignettes","grid"),new Option("Liste","list"));sel.value=localStorage.getItem("qg-livrables-vue")||"grid";sel.onchange=()=>localStorage.setItem("qg-livrables-vue",sel.value);return row("Affichage des livrables","Appliqué immédiatement",sel)}
+fetch("/reglages.json",{cache:"no-store"}).then(r=>r.json()).then(r=>{const grid=make("div","cartes");
+ for(const[ico,titre,sous,fs]of GROUPES){const c=make("section","carte"),h=make("header"),t=make("div");t.append(make("h2","",titre),make("small","",sous));h.append(make("i","",ico),t);c.append(h,...(fs.length?fs.map(x=>field(x,r[x[0]])):[vue()]));grid.append(c)}
+ const barre=make("div","barre"),save=make("button","main","Enregistrer"),msg=make("span","dim");save.type="submit";msg.setAttribute("role","status");barre.append(msg,make("span","sp"),save);$("f").append(grid,barre);
  $("f").onsubmit=async e=>{e.preventDefault();const d={};for(const[k,i]of Object.entries(inputs))d[k]=i.type==="checkbox"?i.checked:i.value;try{const r=await fetch("/reglages",{method:"POST",headers:{"Content-Type":"application/json","X-QG":"1"},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)throw new Error(j.error);msg.textContent="Enregistré ✓";if(parent!==window&&parent.appliquerNoms)parent.appliquerNoms(j)}catch(x){msg.textContent=x.message}}}).catch(()=>$("f").textContent="Le serveur du QG ne répond pas.");
 </script></html>

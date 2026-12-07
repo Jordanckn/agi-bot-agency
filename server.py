@@ -11,6 +11,8 @@ import fiche
 import statistiques
 import gardien
 import journal, incidents, livrables, reglages, extensions, rh
+import apercu, guide, pole, ventes
+import urllib.parse as up
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 HOME = config.HOME
@@ -192,6 +194,23 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(HERE, name), "rb") as f:
                 body = f.read()
             kind = "text/html; charset=utf-8" if name.endswith(".html") else "text/javascript; charset=utf-8"
+        elif self.path in ("/aide", "/ventes", "/apercu.js"):
+            name = self.path[1:] if "." in self.path else self.path[1:] + ".html"
+            with open(os.path.join(HERE, name), "rb") as f:
+                body = f.read()
+            kind = ("text/javascript" if name.endswith(".js") else "text/html") + "; charset=utf-8"
+        elif self.path in ("/aide.json", "/aide/etat", "/ventes.json"):
+            try:
+                got = ventes.info() if self.path == "/ventes.json" else guide.info() if self.path == "/aide.json" else guide.conversation()
+            except Exception as e:
+                got = {"error": clean(e)}
+            body, kind = json.dumps(got).encode(), "application/json"
+        elif self.path.startswith("/apercu/") and "?p=" in self.path:
+            u = up.urlsplit(self.path)
+            mode = u.path[8:]
+            if mode not in ("fichier", "html", "vignette"):
+                return self.send_error(404)
+            return apercu.serve(self, (up.parse_qs(u.query).get("p") or [""])[0], mode)
         elif self.path == "/rh.json":
             try:
                 body, kind = json.dumps(rh.info()).encode(), "application/json"
@@ -255,7 +274,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Seule la page du QG peut agir : même origine et en-tête dédié (anti-CSRF).
         host = self.headers.get("Host")
-        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/fils", "/recrutement", "/rh", "/automatisation", "/fiche", "/incident", "/reglages", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
+        if (host not in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT) or self.path not in ("/meeting", "/fils", "/recrutement", "/rh", "/automatisation", "/fiche", "/incident", "/reglages", "/aide", "/apercu/verifier", "/ventes", "/setup/connect", "/setup/save", "/setup/propose", "/setup/create")
                 or self.headers.get("Origin") != "http://" + host or self.headers.get("X-QG") != "1"):
             return self.send_error(403)
         try:
@@ -277,6 +296,12 @@ class Handler(BaseHTTPRequestHandler):
             elif config.load():
                 if self.path == "/reglages":
                     out = reglages.save(data)
+                elif self.path == "/aide":
+                    out = guide.action(data)
+                elif self.path == "/ventes":
+                    out = ventes.action(data)
+                elif self.path == "/apercu/verifier":
+                    out = {"fichiers": apercu.verifier([x for x in (data.get("refs") or []) if isinstance(x, dict)])}
                 elif self.path == "/rh":
                     out = rh.action(data)
                     meetings.reload()
@@ -306,6 +331,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 if __name__ == "__main__":
+    ThreadingHTTPServer.request_queue_size = 64   # la page charge de nombreux fichiers à la fois
     print("QG AGI-BOT : http://127.0.0.1:%d  (Ctrl+C pour arrêter)" % PORT)
     threading.Thread(target=meetings.scheduler, daemon=True).start()
     threading.Thread(target=fils.titler, daemon=True).start()
@@ -316,4 +342,5 @@ if __name__ == "__main__":
         rh.roster()   # prépare la lecture de l'activité
     threading.Thread(target=incidents.run, daemon=True).start()
     threading.Thread(target=livrables.run, daemon=True).start()
+    threading.Thread(target=pole.run, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

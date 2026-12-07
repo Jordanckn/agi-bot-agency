@@ -112,6 +112,8 @@ def serve(h, ident):
     h.send_header("Content-Length", str(end - start + 1))
     h.send_header("Accept-Ranges", "bytes")
     h.send_header("X-Content-Type-Options", "nosniff")
+    if not x["chemin"].lower().endswith(".pdf"):
+        h.send_header("Content-Security-Policy", "sandbox")
     if code == 206:
         h.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
     h.end_headers()

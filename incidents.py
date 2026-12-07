@@ -12,7 +12,7 @@ import shutil
 import fcntl, glob, json, os, re, sqlite3, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOME = os.path.expanduser("~/.openclaw")
+HOME = os.path.expanduser(os.environ.get("OPENCLAW_STATE_DIR", "~/.openclaw"))
 DB = os.path.join(HOME, "state", "openclaw.sqlite")
 FILE = os.path.join(HERE, "meetings", "incidents.json")
 IT, COMPTE = "", ""   # réglés dans Paramètres
@@ -23,13 +23,33 @@ STATUTS = OPEN + ("résolu", "fermé")
 PARTIAL = re.compile(r"\bbloqu(?:é|ée|és|ées)\b|\béchec\b|\berreur\b|\bimpossible\b|\btimeout\b|\bindisponibles?\b|\bnon fait\b|"
                      r"autorisation refusée|permission denied|not supported", re.I)
 NEG = re.compile(r"(?:\bsans|\baucun(?:e)?|\bpas d[e']|\bni|\b0|\bzéro|\bplus d[e']|\bnon)\W+(?:\w+\W+){0,2}$", re.I)
-CATS = [("Délai dépassé", r"timed out|timeout|execution_deadline|deadline|délai dépassé"),
+CATS = [("Quota moteur", r"hit your [\w-]+ limit"),
+        ("Délai dépassé", r"timed out|timeout|execution_deadline|deadline|délai dépassé"),
         ("Compte / connexion", r"auth profile|signed in again|usage limit|api[- ]key|oauth|\btoken\b|écran de connexion|not compatible|reconnect|runs on account|was replaced"),
         ("Moteur OpenClaw", r"session event was not admitted|gateway|setup timed out|harness|semantic_stall|mcp runtime"),
         ("Navigateur", r"browser|navigateur|playwright|chrome"),
         ("Autorisation plateforme", r"code 10|autorisation refusée|permission|forbidden|\b403\b|\b401\b"),
         ("Réponse du modèle", r"réponse vide|json|refus")]
 dispatching = threading.Lock()
+QUOTA = re.compile(r"You['’]ve hit your [\w-]+ limit · resets [^\"\\\n]{1,60}")
+
+
+def reprise(texte, at):
+    """Epoch ms de la réinitialisation annoncée par « resets 11:50pm (Asia/Jerusalem) », ou None si le format n'est pas reconnu."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    m = re.search(r"hit your [\w-]+ limit · resets (\d{1,2})(?::(\d\d))?\s*([ap]m) \(([\w/+-]+)\)", texte or "", re.I)
+    if not m:
+        return None
+    try:
+        t0 = datetime.fromtimestamp(at / 1000, ZoneInfo(m[4]))
+    except Exception:
+        return None
+    fin = t0.replace(hour=int(m[1]) % 12 + (12 if m[3].lower() == "pm" else 0), minute=int(m[2] or 0), second=0, microsecond=0)
+    if fin <= t0 - timedelta(minutes=1):
+        fin += timedelta(days=1)
+    ms = int(fin.timestamp() * 1000) + 120000      # 2 min de marge
+    return ms if 0 < ms - at <= 6 * 3600000 else None   # borne : fenêtre de 5 h
 
 
 # ---------- stockage (verrou de fichier : le serveur et les agents écrivent ici) ----------
@@ -229,8 +249,10 @@ def scan(sessions=True):
                     key = keys.get(r["session_id"], "")
                     if ":cron:" in key or "incident-" in key:
                         continue           # déjà suivi par l'automatisation, ou session de l'équipe IT
-                    msg = (json.loads(r["event_json"]).get("message") or {}).get("errorMessage") or "Erreur sans message"
-                    cat = categorie(msg)
+                    brut = (json.loads(r["event_json"]).get("message") or {}).get("errorMessage")
+                    cat = categorie(brut or "Erreur sans message")   # empreinte inchangée : une rechute reste sur son ticket
+                    q = QUOTA.search(r["event_json"])                 # seule la phrase de refus est extraite, jamais la conversation
+                    msg = brut or (q.group(0) if q else "Erreur sans message")
                     report(d, "session:%s:%s" % (aid, cat), "session", aid, "Conversation ou tâche (%s)" % (key.split(":")[-1] if key else "session"),
                            msg, r["created_at"], None, r["session_id"])
                 d["sessions"].setdefault(aid, now())
@@ -318,8 +340,9 @@ def dispatch_next():
             if failed:
                 # le moteur n'a pas pu joindre l'agent : nouvel essai plus tard, sans compter la tentative
                 t["tentatives"] -= 1
-                t["statut"], t["prochain"] = "nouveau", now() + 20 * 60000
-                log(t, "Surveillance", note + " Nouvel essai dans 20 min.")
+                fin = reprise(note, now())   # quota du moteur : inutile de réessayer avant la réinitialisation annoncée
+                t["statut"], t["prochain"] = "nouveau", fin or now() + 20 * 60000
+                log(t, "Surveillance", note + (" Quota atteint : nouvel essai à %s, après la réinitialisation." % time.strftime("%H:%M", time.localtime(fin / 1000)) if fin else " Nouvel essai dans 20 min."))
                 return
             log(t, IT, note)
             if t["statut"] == "nouveau":

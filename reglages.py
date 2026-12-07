@@ -3,9 +3,9 @@ import json, os, re, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(HERE, "meetings", "reglages.json")
-DEFAUTS = {"nom_qg": "", "nom_agence": "", "agent_it": "", "mails_actifs": False, "mail_rapports": "", "mail_compte": "",
+DEFAUTS = {"nom_qg": "", "nom_agence": "", "agent_it": "", "agent_ventes": "", "objectif_clients": 10, "mails_actifs": False, "mail_rapports": "", "mail_compte": "",
            "bilan_jour": 4, "bilan_heure": 17, "reunion_minutes": 25, "parole_secondes": 150, "reunions_periodiques": True, "periode_jours": 14}
-BORNES = {"bilan_jour": (0, 6), "bilan_heure": (0, 23), "reunion_minutes": (10, 60), "parole_secondes": (60, 300), "periode_jours": (1, 90)}
+BORNES = {"objectif_clients": (1, 10000), "bilan_jour": (0, 6), "bilan_heure": (0, 23), "reunion_minutes": (10, 60), "parole_secondes": (60, 300), "periode_jours": (1, 90)}
 
 
 def get():
@@ -50,7 +50,7 @@ def save(data):
             if k in ("mail_rapports", "mail_compte"):
                 if v and not re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", v):
                     raise ValueError("Adresse e-mail invalide (une seule adresse).")
-            elif k == "agent_it":
+            elif k in ("agent_it", "agent_ventes"):
                 if v and not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", v):
                     raise ValueError("Identifiant d'agent invalide.")
             elif len(v) > 40:

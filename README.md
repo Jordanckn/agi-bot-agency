@@ -39,7 +39,54 @@ Until now, that organisational discipline came with headcount. Here it is **brou
 
 <p align="center"><img src="https://flagcdn.com/w40/fr.png" alt="Français" title="Français" width="28"> &nbsp; <img src="https://flagcdn.com/w40/us.png" alt="English" title="English" width="28"> &nbsp; <img src="https://flagcdn.com/w40/cn.png" alt="中文" title="中文" width="28"> &nbsp; <img src="https://flagcdn.com/w40/es.png" alt="Español" title="Español" width="28"> &nbsp; <img src="https://flagcdn.com/w40/il.png" alt="עברית" title="עברית" width="28"> &nbsp; <img src="https://flagcdn.com/w40/sa.png" alt="العربية" title="العربية" width="28"> &nbsp; <img src="https://flagcdn.com/w40/ru.png" alt="Русский" title="Русский" width="28"> &nbsp; <img src="https://flagcdn.com/w40/de.png" alt="Deutsch" title="Deutsch" width="28"> &nbsp; <img src="https://flagcdn.com/w40/it.png" alt="Italiano" title="Italiano" width="28"><br><sub>Onboarding and tutorial in 9 languages</sub></p>
 
-## 🆕 What's new — December 3, 2026
+## 🆕 What's new — December 7, 2026
+
+Talk to your **whole company as one**, see the files your agents produce, and follow your **sales** without invented numbers.
+
+*Screenshots come from the fictional demo agency "Nova Labs", with invented data and scripted agent replies. The newest screens are in French, the base language.*
+
+### 🗣️ One question, the whole team
+
+<img src="docs/wholeteam-window.png" alt="The CEO consults two departments and answers for the whole team" width="100%">
+
+A new conversation now addresses **the whole agency**: the CEO consults the relevant departments (up to four), shows you each exchange, then answers with one voice. Conversations are independent: switch freely while another one keeps working.
+
+### ✅ Approve, and the work starts
+
+<img src="docs/preview-window.png" alt="A file cited by an agent opened in a side panel" width="100%">
+
+**Validate the mission** now makes the agent write its brief, inform its manager, **do the work** and report back in the same place. Duplicate approval requests are gone. Files cited by an agent appear as chips and open in a side panel (PDF, Word, Excel, CSV, text, images, video, audio, web pages).
+
+### 📄 A manager who knows the department
+
+<img src="docs/summary-window.png" alt="A department PDF summary delivered in the chat" width="100%">
+
+The dashboard keeps each manager briefed on their department (tasks, files, missions, tickets). Ask for a **PDF summary**: the manager checks with up to two team members, then delivers it in the chat with previews. Needs Google Chrome.
+
+### 💼 Sales tab
+
+<img src="docs/sales-window.png" alt="Sales dashboard with funnel and pending decisions" width="100%">
+
+Pick your sales agent in **Settings**: monthly goal, real funnel, pending decisions, mandates and morning report. A missing number shows "—", never an estimate. File formats are in [`examples/ventes`](examples/ventes). The **Stop** button creates a flag file: it only affects agents whose instructions tell them to check it.
+
+### 💡 Help & FAQ
+
+<img src="docs/help-window.png" alt="Help articles" width="100%">
+
+Built-in articles, live agency pages, and an optional **Guide** that answers questions. It runs Claude Haiku through your local `claude` command, with no tools at all: it explains, it never acts.
+
+### Also new
+
+| New | What you get |
+|---|---|
+| 🧭 **Menu sorted by use** | Steer, My agency, Production, Monitoring, System and help. |
+| 🖥️ **Dock icon (macOS)** | `./make-dock-app.sh --dock`: one click starts OpenClaw and the dashboard, then opens the page. |
+| ✖️ **Tidier chat** | Mission cards can be closed and folded. |
+| ⚙️ **Settings** | Redesigned as cards, with the sales agent and goal. |
+| 🐞 **IT desk** | When a model quota is reached, the retry waits for the announced reset. |
+| 🔒 **Security** | Web pages and SVG files produced by agents can no longer run scripts with the dashboard's rights. Mission status updates are no longer lost. |
+
+## Previously: December 3, 2026
 
 Your agency now **debates, decides, hires and fixes itself**, then **tells you how the week went**.
 
@@ -232,6 +279,8 @@ cd agi-bot-agency
 python3 server.py        # or double-click start.command
 ```
 
+On macOS, `./make-dock-app.sh --dock` adds a one-click icon to your Dock (it saves a copy of your Dock settings first). Keep the folder where it is, or recreate the app after moving it.
+
 Open http://127.0.0.1:8788 and follow the assistant. Back up `~/.openclaw/openclaw.json` first: approving a proposal adds real agents.
 
 ## How autonomous is it?
@@ -242,13 +291,16 @@ Agents can delegate and run the tasks you schedule in OpenClaw. **You stay in ch
 
 - Runs on your machine, listens on `127.0.0.1` only. No authentication: never expose it to a network.
 - Reads OpenClaw data; writes to its configuration only to add the agents you approve.
+- Writes notes into agent workspaces: `ETAT-DU-POLE.md` for managers (refreshed every 10 minutes), `DEMANDES-DIRECTES.md`, PDF summaries and the sales stop flag.
+- Shows files from your agents' workspaces in the preview panel (not secrets, keys or databases). `AGIBOT_PREVIEW_ROOTS` adds folders.
+- **The Help Guide sends data to Anthropic** when you ask it a question: help articles, agent instructions, tasks, tickets and meetings, with a best-effort masking of secrets. If you don't want that, only read the articles.
 - Meetings and messages call your agents, which uses your model plan.
 - A website you enter is downloaded and its text sent to your model.
 - Browser dictation and read-aloud may send voice data to the browser vendor.
 
 ## Settings
 
-`AGIBOT_PORT`, `OPENCLAW_STATE_DIR`, `OPENCLAW_BIN`. Delete `config.json` to run the assistant again.
+`AGIBOT_PORT`, `OPENCLAW_STATE_DIR`, `OPENCLAW_BIN`, `AGIBOT_PRIVATE_AGENT` (an agent kept out of shared views), `AGIBOT_PREVIEW_ROOTS`. The Guide needs the `claude` command; Excel previews need `openpyxl`. Delete `config.json` to run the assistant again.
 
 ## Status
 

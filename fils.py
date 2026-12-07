@@ -44,7 +44,7 @@ def listing():
             m = meeting(n[:-5])
             x = info.get(m["id"], {})
             items.append({"id": m["id"], "type": "privé" if m.get("private") else "réunion", "folder": x.get("folder", ""), "archived": x.get("archived", False),
-                          "title": x.get("title") or m["reason"][:60], "updated": m["messages"][-1]["at"] if m["messages"] else m["started"]})
+                          "busy": m.get("status") in M.BUSY, "title": x.get("title") or m["reason"][:60], "updated": m["messages"][-1]["at"] if m["messages"] else m["started"]})
     return {"items": sorted(items, key=lambda x: -x["updated"]), "folders": read(FOLDERS, [])}
 
 def get(mid):
@@ -66,14 +66,16 @@ def action(d):
             return {}
         if kind == "open":
             m = meeting(key)
-        if current:
-            release(current)   # refuse si des agents sont en train de parler
+        # changer de conversation ne touche pas à l'autre : elle continue son travail et reste telle quelle
         if kind == "new":
             M.activate("nouvelle")
         else:
             # rouverte en tête-à-tête : la suite va au dernier agent, ou à celui cité avec @
-            m.update(status="à toi", speaker="", private=True)
-            M.save(m)
+            # des missions encore seulement proposées restent validables après réouverture
+            waiting = any(x["etat"] == "proposée" for x in m.get("missions", []))
+            if m["status"] not in M.BUSY:   # une conversation qui travaille encore n'est pas touchée
+                m.update(status="à valider" if waiting else "à toi", speaker="", private=True)
+                M.save(m)
             M.activate(key)
     elif kind == "delete":
         remove(key)
