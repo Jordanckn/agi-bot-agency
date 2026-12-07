@@ -83,6 +83,9 @@ Onglet **Automatisations**, bouton **✦ Immersive View** en haut à droite. ✕
 Chaque carte est une action réelle : automatisation exécutée, mission validée, fichiers livrés ou panne réglée, avec l'agent, l'heure, le résultat et les aperçus. En pointillés après « Maintenant » : ce qui est prévu.
 Molette ou glisser pour avancer, flèches ← → pour passer d'une action à l'autre, **▶ Rejouer** pour revoir le film des dernières actions. Filtres par pôle, période, fichiers, échecs.
 
+## Les statuts
+**Terminée** : la tâche est allée au bout. **Bloquée** ou **partielle** : son compte rendu annonce que le travail n'est pas fait ou pas fini. **En échec** : elle a planté. Le filtre « À revoir » réunit les trois derniers. C'est une lecture du début du compte rendu : ouvre la carte pour vérifier.
+
 ## Une action en détail
 Clique sur une carte : compte rendu complet, fichiers, passages précédents de la tâche, prochaine exécution, et son travail pas à pas.
 

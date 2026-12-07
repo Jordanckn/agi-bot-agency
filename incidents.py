@@ -92,6 +92,23 @@ def partial(summ):
     return None
 
 
+TETE_BLOQUE = re.compile(r"(?i)\bbloqu(?:é|ée|és|ées)\b|\bblocked\b|\bnot (?:done|completed)\b|\bnon (?:fait|faite|réalisée?|effectuée?)\b|n['’]a pas (?:été|pu être) (?:faite?|réalisée?)")
+TETE_PARTIEL = re.compile(r"(?i)\bpartiel(?:le)?(?:ment)?\b|\bpartial(?:ly)?\b")
+
+
+def verdict(summ):
+    """Résultat métier annoncé en tête du compte rendu : « bloquée », « partielle », ou "" si rien ne le signale.
+    Une exécution peut finir sans planter alors que le travail n'a pas été fait."""
+    tete = re.sub(r"\s+", " ", re.sub(r"[*#`_>]+", " ", summ or "")).strip()[:140]
+    if tete.startswith("⚠"):
+        return "bloquée"
+    for motif, nom in ((TETE_BLOQUE, "bloquée"), (TETE_PARTIEL, "partielle")):
+        m = motif.search(tete)
+        if m and not NEG.search(tete[max(0, m.start() - 30):m.start()]) and not re.search(r"(?i)\b(?:no|not|without)\W+$", tete[:m.start()]):
+            return nom
+    return ""
+
+
 def categorie(text):
     for name, rx in CATS:
         if re.search(rx, text or "", re.I):

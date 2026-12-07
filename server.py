@@ -72,6 +72,11 @@ def snapshot():
                          "next": st.get("nextRunAtMs"), "lastRun": st.get("lastRunAtMs"),
                          "status": "réparée" if jobs_fixed(job, st) else st.get("lastRunStatus") or st.get("lastStatus"),
                          "running": bool(st.get("runningAtMs")), "error": "" if jobs_fixed(job, st) else clean(st.get("lastError"))})
+        # une exécution peut finir sans planter alors que le travail n'est pas fait : le compte rendu le dit
+        for j in jobs:
+            if j["status"] in ("ok", "succeeded"):
+                dernier = rows(state, "select terminal_summary s from task_runs where runtime='cron' and source_id=? and status='succeeded' order by created_at desc limit 1", (j["id"],))
+                j["resultat"] = incidents.verdict(dernier[0]["s"]) if dernier else ""
     except Exception as e:
         errors.append("automatisations : " + clean(e))
     try:

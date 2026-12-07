@@ -1,3 +1,6 @@
+## 07/12/2026 (statuts honnêtes)
+- **« Bloquée » ou « partielle »** s'affiche quand le compte rendu d'une tâche annonce que le travail n'est pas fait, dans Automatisations (filtre « À revoir ») et Immersive View.
+
 ## 07/12/2026 (Immersive View)
 - **✦ Immersive View** (onglet Automatisations) : frise animée de ce que les agents ont réellement fait, avec le détail et les fichiers.
 - **Discussion sur une action précise** avec l'agent qui l'a réalisée, qui peut retravailler le résultat si tu l'y autorises.

@@ -171,11 +171,12 @@ def _evenements(depuis):
     for tid, r in archiver().items():
         if r["at"] < depuis:
             continue
-        statut = "ok" if r["etat"] == "succeeded" else "ko"
+        v = incidents.verdict(r["texte"]) if r["etat"] == "succeeded" else ""
+        statut = "ko" if r["etat"] != "succeeded" else "partiel" if v else "ok"
         nom = r["nom"]
         ev.append({"id": "r-" + tid, "type": "automatisation", "at": r["at"], "fin": r["fin"], "agent": r["agent"], "titre": nom[:1].upper() + nom[1:],
-                   "statut": statut, "etat": {"succeeded": "réussie", "failed": "en échec", "timed_out": "délai dépassé"}.get(r["etat"], r["etat"]),
-                   "texte": r["texte"] if statut == "ok" else (r["texte"] or r["erreur"]), "erreur": r["erreur"], "job": r["job"], "session": r["session"], "fichiers": []})
+                   "statut": statut, "etat": v or {"succeeded": "terminée", "failed": "en échec", "timed_out": "délai dépassé"}.get(r["etat"], r["etat"]),
+                   "texte": r["texte"] if statut != "ko" else (r["texte"] or r["erreur"]), "erreur": r["erreur"], "job": r["job"], "session": r["session"], "fichiers": []})
 
     for n in os.listdir(M.DIR):
         if not re.fullmatch(r"r-\d{8}-\d{6}\.json", n):
@@ -300,7 +301,7 @@ def detail(ident):
     job = _jobs().get(e["job"], {}) if e["job"] else {}
     return dict(e, qui=qui(e["agent"]), prochain=job.get("prochain") if job.get("actif") else None,
                 duree=(e["fin"] - e["at"]) // 1000 if e.get("fin") else None,
-                historique=[{"id": r["id"], "at": r["at"], "ok": r["etat"] == "succeeded"} for r in runs[-20:]], feedbacks=fbs)
+                historique=[{"id": r["id"], "at": r["at"], "ok": r["etat"] == "succeeded", "etat": "en échec" if r["etat"] != "succeeded" else incidents.verdict(r["texte"])} for r in runs[-20:]], feedbacks=fbs)
 
 
 def retour(ident, avis, texte):

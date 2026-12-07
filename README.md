@@ -51,6 +51,8 @@ Talk to your **whole company as one**, see the files your agents produce, and fo
 
 A button at the top right of **Automations** opens a full-screen animated timeline of what really happened: scheduled runs, approved missions, delivered files and fixed failures, with what is planned next. Open any card to read the report, see the files and **talk to the agent about that exact action**. Let it rework the result (it is told not to publish, send or spend), or give **feedback** that is written to its `FEEDBACK.md` for the next similar task.
 
+**Honest statuses:** a run that finishes without crashing but reports it was blocked or only partly done now shows *blocked* or *partial* ("bloquée", "partielle") instead of a success, in Automations and Immersive View. It reads the opening of the report (French and English).
+
 ### 🗣️ One question, the whole team
 
 <img src="docs/wholeteam-window.png" alt="The CEO consults two departments and answers for the whole team" width="100%">
