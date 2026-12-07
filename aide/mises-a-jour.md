@@ -1,3 +1,8 @@
+## 07/12/2026 (Immersive View)
+- **✦ Immersive View** (onglet Automatisations) : frise animée de ce que les agents ont réellement fait, avec le détail et les fichiers.
+- **Discussion sur une action précise** avec l'agent qui l'a réalisée, qui peut retravailler le résultat si tu l'y autorises.
+- **Feedback sur une action**, écrit dans son FEEDBACK.md pour les prochaines fois.
+
 ## 07/12/2026
 - **Toute l'équipe** : une nouvelle conversation s'adresse à toute l'agence ; le CEO consulte les pôles utiles et répond d'une seule voix.
 - **Conversations indépendantes** : changer de conversation ne ferme plus et ne bloque plus l'autre.

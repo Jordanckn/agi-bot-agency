@@ -10,7 +10,7 @@ Turn your [OpenClaw](https://docs.openclaw.ai) agents into a living, immersive a
 
 **Requires [OpenClaw](https://docs.openclaw.ai), installed and configured, before anything else.**
 
-![Local first](https://img.shields.io/badge/local--first-127.0.0.1-2ea44f) ![No dependencies](https://img.shields.io/badge/Python-no%20dependencies-3776AB) ![Languages](https://img.shields.io/badge/onboarding-9%20languages-8A2BE2)
+![Local first](https://img.shields.io/badge/local--first-127.0.0.1-2ea44f) ![No dependencies](https://img.shields.io/badge/Python-no%20dependencies-3776AB) ![Languages](https://img.shields.io/badge/onboarding-9%20languages-8A2BE2) ![License](https://img.shields.io/badge/license-MIT-blue)
 
 <img src="docs/city-window.png" alt="The agency headquarters in an animated city" width="100%">
 
@@ -44,6 +44,12 @@ Until now, that organisational discipline came with headcount. Here it is **brou
 Talk to your **whole company as one**, see the files your agents produce, and follow your **sales** without invented numbers.
 
 *Screenshots come from the fictional demo agency "Nova Labs", with invented data and scripted agent replies. The newest screens are in French, the base language.*
+
+### ✦ Immersive View: your agency's work, as a living timeline
+
+<img src="docs/immersive-window.png" alt="Animated timeline of what each agent did, with one action opened and a conversation with that agent" width="100%">
+
+A button at the top right of **Automations** opens a full-screen animated timeline of what really happened: scheduled runs, approved missions, delivered files and fixed failures, with what is planned next. Open any card to read the report, see the files and **talk to the agent about that exact action**. Let it rework the result (it is told not to publish, send or spend), or give **feedback** that is written to its `FEEDBACK.md` for the next similar task.
 
 ### 🗣️ One question, the whole team
 
@@ -291,6 +297,7 @@ Agents can delegate and run the tasks you schedule in OpenClaw. **You stay in ch
 
 - Runs on your machine, listens on `127.0.0.1` only. No authentication: never expose it to a network.
 - Reads OpenClaw data; writes to its configuration only to add the agents you approve.
+- Feedback from Immersive View is appended to the agent's `FEEDBACK.md` (and, if missing, a rule to read it is added to its `AGENTS.md`, with a backup).
 - Writes notes into agent workspaces: `ETAT-DU-POLE.md` for managers (refreshed every 10 minutes), `DEMANDES-DIRECTES.md`, PDF summaries and the sales stop flag.
 - Shows files from your agents' workspaces in the preview panel (not secrets, keys or databases). `AGIBOT_PREVIEW_ROOTS` adds folders.
 - **The Help Guide sends data to Anthropic** when you ask it a question: help articles, agent instructions, tasks, tickets and meetings, with a best-effort masking of secrets. If you don't want that, only read the articles.
@@ -306,4 +313,4 @@ Agents can delegate and run the tasks you schedule in OpenClaw. **You stay in ch
 
 Early release. The dashboard is only partly translated (French is the base language), translations are not native-reviewed, and OpenClaw internals may change between versions. Screenshots show fictional demo data.
 
-No licence has been chosen yet: all rights reserved for now. Independent project, not affiliated with or endorsed by OpenClaw. The OpenClaw logo belongs to its owners and is used to show compatibility.
+Released under the [MIT licence](LICENSE): use it, change it, share it. Independent project, not affiliated with or endorsed by OpenClaw. The OpenClaw logo belongs to its owners and is used to show compatibility.

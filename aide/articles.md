@@ -75,6 +75,26 @@ Les missions ne partent qu'après ta validation (✓).
 ## Durée
 Un maître du temps limite chaque prise de parole et la réunion entière (Paramètres).
 
+=== immersive | Au quotidien | ✦ | Immersive View : la frise de ce qui a été fait
+## L'ouvrir
+Onglet **Automatisations**, bouton **✦ Immersive View** en haut à droite. ✕ ou Échap pour revenir.
+
+## La frise
+Chaque carte est une action réelle : automatisation exécutée, mission validée, fichiers livrés ou panne réglée, avec l'agent, l'heure, le résultat et les aperçus. En pointillés après « Maintenant » : ce qui est prévu.
+Molette ou glisser pour avancer, flèches ← → pour passer d'une action à l'autre, **▶ Rejouer** pour revoir le film des dernières actions. Filtres par pôle, période, fichiers, échecs.
+
+## Une action en détail
+Clique sur une carte : compte rendu complet, fichiers, passages précédents de la tâche, prochaine exécution, et son travail pas à pas.
+
+## Discuter avec l'agent
+**💬 Discuter avec lui** ouvre une conversation à droite, propre à cette action : il reçoit son compte rendu et ses fichiers. Par défaut il explique et propose sans rien exécuter. Coche **Le laisser retravailler le résultat** pour qu'il produise une nouvelle version dans ses livrables : rien n'est publié, envoyé ni dépensé.
+
+## Donner un feedback
+**★ Donner un feedback** (ou « En feedback » sous la saisie) écrit ta consigne dans son `FEEDBACK.md`, qu'il relit avant chaque tâche, et informe son responsable. La frise indique quand l'agent l'a relu, si sa trace permet de le confirmer.
+
+## À savoir
+Un fichier est rattaché à une action quand il a été écrit pendant son exécution ; en cas de doute il apparaît seul. OpenClaw efface ses exécutions au bout d'environ une semaine : le QG les archive, la frise grandit donc avec le temps.
+
 === automatisations | Au quotidien | ⏰ | Les tâches programmées
 Une automatisation lance un agent à heure fixe. Onglet **Automatisations** : un interrupteur active ou met en pause. Un gardien rebranche les tâches restées attachées à un ancien accès après une reconnexion.
 

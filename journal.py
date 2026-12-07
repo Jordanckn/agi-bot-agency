@@ -45,6 +45,8 @@ def _kind(key, jobs, names, spawned):
     if rest.startswith("subagent:") or spawned:
         by = names.get((spawned or "").split(":")[1] if spawned and spawned.count(":") else "", "")
         return "delegation", "Tâche déléguée" + (" par " + by if by else "")
+    if rest.startswith("reunion-immersif-"):
+        return "reunion", "Discussion sur une action (Immersive View)"
     if rest.startswith("reunion-titre"):
         return "systeme", "Titre de réunion (automatique)"
     m = re.match(r"reunion-([rc])-(\d{8})-(\d{4})", rest)

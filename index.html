@@ -267,7 +267,7 @@ body.fullchat #past,body.fullchat #teams #chat{max-width:none;width:100%;box-siz
 <section data-v="agents"><div class="grid" id="agents"></div></section>
 <section data-v="staff"><div class="etool"><input type="search" id="eq" placeholder="Rechercher un employé, un poste, un pôle" aria-label="Rechercher un employé"><span class="dim" id="ecount"></span></div><div id="staffg"></div></section>
 <section data-v="stats"></section>
-<section data-v="auto"><div class="card" id="autos"><div class="atool"><div class="afil" role="tablist" aria-label="Filtrer les automatisations"></div><input type="search" id="aq" placeholder="Rechercher une automatisation ou un pôle" aria-label="Rechercher"></div><div class="scroll"><table id="jobs" class="atab"></table></div><p class="dim" id="amsg" role="status"></p></div></section>
+<section data-v="auto"><div class="card" id="autos"><div class="atool"><div class="afil" role="tablist" aria-label="Filtrer les automatisations"></div><input type="search" id="aq" placeholder="Rechercher une automatisation ou un pôle" aria-label="Rechercher"><button type="button" id="immbtn" title="La frise animée de tout ce que les agents ont réalisé"><span aria-hidden="true">✦</span> Immersive View</button></div><div class="scroll"><table id="jobs" class="atab"></table></div><p class="dim" id="amsg" role="status"></p></div></section>
 <section data-v="log"><div class="card scroll"><table id="tasks"></table></div></section>
 <section data-v="org"><div id="rel" class="card"></div><div id="chart"></div><div hidden><div id="ceo"></div><div id="poles"></div><div id="perso"></div></div></section>
 <section data-v="it"></section>
@@ -1272,4 +1272,12 @@ tick();
 <script src="/fils.js"></script>
 <script src="/incidents.js"></script>
 <script src="/apercu.js"></script>
+<script>
+// Immersive View : plein écran, qui s'ouvre en cercle depuis son bouton
+(function(){const b=document.getElementById("immbtn");if(!b)return;const st=document.createElement("style");
+ st.textContent="#autos .atool{justify-content:flex-start}#autos #aq{margin-left:auto}#immbtn{font:inherit;font-size:13px;font-weight:700;color:#fff;border:0;border-radius:30px;padding:8px 17px;cursor:pointer;background:linear-gradient(100deg,#7c6cff,#2bb8d9,#7c6cff);background-size:220% 100%;box-shadow:0 0 22px #7c6cff66;animation:immb 4s linear infinite;white-space:nowrap}#immbtn:hover{box-shadow:0 0 34px #67e8f9aa;transform:translateY(-1px)}@keyframes immb{to{background-position:-220% 0}}#imm{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:90;background:#05060d;clip-path:circle(0 at var(--x) var(--y));transition:clip-path .75s cubic-bezier(.7,0,.2,1)}#imm.ouvert{clip-path:circle(150% at var(--x) var(--y))}@media(prefers-reduced-motion:reduce){#immbtn{animation:none}#imm{transition:none}}";document.head.append(st);
+ let f=null;function fermer(){if(!f)return;const x=f;f=null;x.style.clipPath="";x.offsetWidth;x.classList.remove("ouvert");setTimeout(()=>x.remove(),780);document.body.style.overflow="";b.focus()}
+ b.onclick=()=>{if(f)return;const r=b.getBoundingClientRect();f=document.createElement("iframe");f.id="imm";f.title="Immersive View";f.src="/immersif";f.style.setProperty("--x",r.left+r.width/2+"px");f.style.setProperty("--y",r.top+r.height/2+"px");document.body.append(f);document.body.style.overflow="hidden";requestAnimationFrame(()=>requestAnimationFrame(()=>f&&f.classList.add("ouvert")));f.onload=()=>f&&f.contentWindow.focus();setTimeout(()=>{if(f)f.style.clipPath="none"},850)};
+ addEventListener("message",e=>{if(e.origin===location.origin&&e.data==="immersif:fermer")fermer()});addEventListener("hashchange",fermer)})();
+</script>
 </body></html>
